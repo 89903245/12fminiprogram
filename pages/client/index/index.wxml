@@ -506,10 +506,8 @@
             <image class="bt-icon" src="/images/icons/bluetooth.png" mode="aspectFit"></image>
             <view class="bt-info">
               <text class="bt-name">{{item.name || item.localName || '未知设备'}}</text>
-              <text class="bt-id">{{item.deviceId}}</text>
-              <text class="bt-id">{{item.advertisServiceUUIDs}}</text>
+              <text class="bt-rssi">信号强度: {{item.rssi || item.RSSI || 0}} dBm</text>
             </view>
-            <!-- <text class="bt-rssi">信号: {{item.RSSI}}</text> -->
           </view>
         </block>
         <view wx:elif="{{!isSearchingBluetooth}}" class="no-bt-devices">

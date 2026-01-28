@@ -135,6 +135,12 @@ Page({
     })
   },
 
+  goBluetoothActivate() {
+    wx.navigateTo({
+      url: '/pages/client/activate/activate?connectionType=bluetooth',
+    })
+  },
+
   async goApply() {
     const res = await app.apiRequest('/system/user/applyRepairmanRole', 'POST');
     if (res.data.code === 200) {

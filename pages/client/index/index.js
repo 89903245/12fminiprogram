@@ -78,6 +78,7 @@ Page({
     isSearchingBluetooth: false,
     bluetoothDevices: [],
     bluetoothSearchTimer: 30,
+    boundBluetoothDeviceIds: [], // 用户已绑定的蓝牙设备MAC地址（deviceId）列表
     connectedDevice: null, // 当前连接的蓝牙设备
     isBluetoothConnected: false,
     serviceId: '', // 蓝牙服务ID
@@ -400,15 +401,15 @@ Page({
     wx.navigateTo({ url: '/pages/client/activate/activate' });
   },
 
-  //开启蓝牙搜索
+  //开启蓝牙连接（仅搜索已绑定的蓝牙设备）
   blueToothfunc() {
     wx.vibrateShort({ type: 'light' });
     this.setData({
       showDropdown: false,
       showAddDeviceDropdown: false,
-      showBluetoothModal: true,
-      bluetoothDevices: []
+      showBluetoothModal: true
     });
+    // 开始搜索已绑定的蓝牙设备
     this.startBluetoothDiscovery();
   },
 
@@ -444,6 +445,36 @@ Page({
     if (device.connectionType === 'bluetooth') {
       this._executeBTConnect(device);
       return;
+    }
+
+    // 如果切换到4G设备，且当前是蓝牙连接状态，需要先断开蓝牙连接
+    if (this.data.isBluetoothConnected && this.data.connectedDevice) {
+      console.log('[设备切换] 从蓝牙切换到4G，断开蓝牙连接');
+      // 停止蓝牙数据监听
+      this.stopBluetoothDataListener();
+      // 断开蓝牙连接
+      wx.closeBLEConnection({
+        deviceId: this.data.connectedDevice.deviceId,
+        success: () => {
+          console.log('[设备切换] 蓝牙连接已断开');
+        },
+        fail: (err) => {
+          console.error('[设备切换] 断开蓝牙连接失败', err);
+        }
+      });
+      // 清空蓝牙连接状态
+      this.setData({
+        isBluetoothConnected: false,
+        connectedDevice: null,
+        serviceId: '',
+        characteristicId: '',
+        bluetoothDevice: ''
+      });
+      // 同步清除全局状态
+      app.globalData.isBluetoothConnected = false;
+      app.globalData.bleDeviceId = '';
+      app.globalData.bleServiceId = '';
+      app.globalData.bleWriteCharId = '';
     }
 
     this.setData({
@@ -830,7 +861,10 @@ Page({
             }
 
             this.stopAllPolling();
-            this.setData({ showRefreshNotify: true });
+            // 只有设备在线时才显示下拉刷新提示
+            if (this.data.deviceStatus && this.data.deviceStatus.online) {
+              this.setData({ showRefreshNotify: true });
+            }
           } else {
             // 失败次数未达上限，静默处理，等待下一个轮询周期重试
             console.log('[System] 偶发性错误，尝试在下个周期自动修复...');
@@ -911,14 +945,17 @@ Page({
     this._idleTimeout = setTimeout(() => {
       console.log('[System] 5分钟无操作，停止刷新');
       this.stopAllPolling();
-      this.setData({
-        showRefreshNotify: true
-      });
-      wx.showToast({
-        title: '已停止刷新，下拉可重新连接',
-        icon: 'none',
-        duration: 3000
-      });
+      // 只有设备在线时才显示下拉刷新提示
+      if (this.data.deviceStatus && this.data.deviceStatus.online) {
+        this.setData({
+          showRefreshNotify: true
+        });
+        wx.showToast({
+          title: '已停止刷新，下拉可重新连接',
+          icon: 'none',
+          duration: 3000
+        });
+      }
     }, 5 * 60 * 1000);
   },
 
@@ -1386,7 +1423,23 @@ Page({
 
   // --- 蓝牙搜索与连接逻辑 ---
 
-  startBluetoothDiscovery() {
+  /**
+   * 查询当前用户已绑定的蓝牙设备列表
+   * 接口：GET /pro/bindSnBt/listByUserId
+   * 不传userId参数则查询当前登录用户的数据
+   */
+  async getBoundBluetoothDevices() {
+    try {
+      const result = await app.apiRequest('/pro/bindSnBt/listByUserId', 'GET', {});
+      console.log('[蓝牙连接] 查询已绑定蓝牙设备结果:', result);
+      return result;
+    } catch (error) {
+      console.error('[蓝牙连接] 查询已绑定蓝牙设备失败:', error);
+      throw error;
+    }
+  },
+
+  async startBluetoothDiscovery() {
     if (this.data.isSearchingBluetooth) return;
 
     this.setData({
@@ -1394,6 +1447,49 @@ Page({
       bluetoothSearchTimer: 30,
       bluetoothDevices: []
     });
+
+    // 先获取用户已绑定的蓝牙设备列表
+    try {
+      wx.showLoading({ title: '加载中...', mask: true });
+      const boundDevicesResult = await this.getBoundBluetoothDevices();
+      wx.hideLoading();
+      
+      if (boundDevicesResult && (boundDevicesResult.code === 200 || boundDevicesResult.code === 0)) {
+        // 从返回的data数组中提取btName字段（btName存储的是MAC地址）
+        const boundDeviceIds = (boundDevicesResult.data || []).map(item => item.btName).filter(Boolean);
+        console.log('[蓝牙连接] 已绑定的蓝牙设备MAC地址:', boundDeviceIds);
+        this.setData({ boundBluetoothDeviceIds: boundDeviceIds });
+        
+        if (boundDeviceIds.length === 0) {
+          wx.showToast({
+            title: '您还没有绑定任何蓝牙设备',
+            icon: 'none',
+            duration: 2000
+          });
+          this.setData({ isSearchingBluetooth: false, showBluetoothModal: false });
+          return;
+        }
+      } else {
+        console.warn('[蓝牙连接] 获取已绑定设备失败');
+        wx.showToast({
+          title: '获取已绑定设备失败',
+          icon: 'none',
+          duration: 2000
+        });
+        this.setData({ isSearchingBluetooth: false, showBluetoothModal: false });
+        return;
+      }
+    } catch (error) {
+      wx.hideLoading();
+      console.error('[蓝牙连接] 获取已绑定设备异常:', error);
+      wx.showToast({
+        title: '获取已绑定设备失败',
+        icon: 'none',
+        duration: 2000
+      });
+      this.setData({ isSearchingBluetooth: false, showBluetoothModal: false });
+      return;
+    }
 
     // 开启蓝牙模块
     wx.openBluetoothAdapter({
@@ -1420,10 +1516,25 @@ Page({
 
   //开始搜索
   startSearch() {
+    const boundDeviceIds = this.data.boundBluetoothDeviceIds || [];
+    const hasBoundDevices = boundDeviceIds.length > 0;
+    
     function filterFunc(d) {
       if ((d.name || d.localName) && d.name !== '未知设备') {
+        // 如果有已绑定的设备列表，只显示已绑定的设备（通过MAC地址/deviceId匹配）
+        if (hasBoundDevices) {
+          const deviceId = d.deviceId || '';
+          const isBound = boundDeviceIds.some(boundDeviceId => {
+            const boundId = (boundDeviceId || '').trim();
+            return deviceId === boundId || deviceId.toLowerCase() === boundId.toLowerCase();
+          });
+          if (!isBound) {
+            return false; // 不在已绑定列表中，过滤掉
+          }
+        }
+        
+        // 检查UUID是否符合空调设备
         if (d.advertisServiceUUIDs && d.advertisServiceUUIDs.length > 0) {
-          // 使用some或者for循环来正确返回true
           for (let i = 0; i < d.advertisServiceUUIDs.length; i++) {
             const uuid = d.advertisServiceUUIDs[i];
             console.log("uuid:", uuid.slice(0, 8));
@@ -1439,7 +1550,7 @@ Page({
     wx.startBluetoothDevicesDiscovery({
       allowDuplicatesKey: false,
       success: (res) => {
-        console.log('开始搜索蓝牙设备');
+        console.log('开始搜索蓝牙设备', hasBoundDevices ? `(仅搜索已绑定设备MAC地址: ${boundDeviceIds.join(', ')})` : '(搜索所有设备)');
         // 监听发现新设备
         wx.onBluetoothDeviceFound((res) => {
           const newDevices = res.devices.filter(filterFunc);
@@ -1447,10 +1558,20 @@ Page({
             let list = this.data.bluetoothDevices;
             newDevices.forEach(device => {
               if (!list.find(d => d.deviceId === device.deviceId)) {
-                console.log("发现设备:", device)
+                console.log("发现设备:", device);
+                // 保存RSSI信号强度
+                device.rssi = device.RSSI || 0;
                 list.push(device);
+              } else {
+                // 更新已存在设备的RSSI
+                const existingIndex = list.findIndex(d => d.deviceId === device.deviceId);
+                if (existingIndex !== -1) {
+                  list[existingIndex].rssi = device.RSSI || list[existingIndex].rssi || 0;
+                }
               }
             });
+            // 按信号强度排序
+            list.sort((a, b) => (b.rssi || 0) - (a.rssi || 0));
             this.setData({ bluetoothDevices: list });
           }
         });
@@ -1515,6 +1636,17 @@ Page({
   _executeBTConnect(device) {
     const deviceId = device.deviceId;
 
+    // 检查deviceId是否存在
+    if (!deviceId) {
+      console.error('[蓝牙连接] 设备缺少deviceId', device);
+      wx.showToast({ 
+        title: '设备信息不完整，请重新激活', 
+        icon: 'none',
+        duration: 2000
+      });
+      return;
+    }
+
     // 如果已经在连接中且是同一个设备，不再重复操作
     if (this.data.isBluetoothConnected && this.data.connectedDevice && this.data.connectedDevice.deviceId === deviceId) {
       this.setData({
@@ -1524,6 +1656,29 @@ Page({
       });
       wx.showToast({ title: '已连接', icon: 'none' });
       return;
+    }
+
+    // 如果之前连接的是其他蓝牙设备，先断开旧连接
+    if (this.data.isBluetoothConnected && this.data.connectedDevice && this.data.connectedDevice.deviceId !== deviceId) {
+      console.log('[蓝牙连接] 切换蓝牙设备，断开旧连接');
+      this.stopBluetoothDataListener();
+      wx.closeBLEConnection({
+        deviceId: this.data.connectedDevice.deviceId,
+        success: () => {
+          console.log('[蓝牙连接] 旧连接已断开');
+        },
+        fail: (err) => {
+          console.error('[蓝牙连接] 断开旧连接失败', err);
+        }
+      });
+      this.setData({
+        isBluetoothConnected: false,
+        connectedDevice: null,
+        serviceId: '',
+        characteristicId: ''
+      });
+      app.globalData.isBluetoothConnected = false;
+      app.globalData.bleDeviceId = '';
     }
 
     wx.showLoading({ title: '正在初始化蓝牙...', mask: true });

@@ -67,13 +67,18 @@
     </view>
 
     <view class="menu-group">
+      <view class="menu-item" hover-class="menu-item-hover" bindtap="goBluetoothActivate" wx:if="{{userInfo.userRole === '普通用户'}}">
+        <image class="menu-icon" src="/images/icons/bluetooth.png"></image>
+        <text class="menu-text">蓝牙激活</text>
+        <view class="arrow"></view>
+      </view>
       <view class="menu-item" hover-class="menu-item-hover" bindtap="">
         <image class="menu-icon" src="/images/icons/kefu.png"></image>
         <text class="menu-text">联系客服</text>
         <view class="arrow"></view>
       </view>
       <view class="menu-item" hover-class="menu-item-hover" bindtap="goUpdate">
-        <image class="menu-icon" src="/images/icons/wrench.png"></image>
+        <image class="menu-icon" src="/images/icons/Wrench.png"></image>
         <text class="menu-text">检查升级</text>
         <view class="arrow"></view>
       </view>

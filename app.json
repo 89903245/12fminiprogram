@@ -4,6 +4,7 @@
     "pages/index",
     "pages/login/login",
     "pages/client/activate/activate",
+    "pages/client/activate/bluetooth-connect",
     "pages/profile/profile",
     "pages/login/role/role",
     "pages/login/resign/resign",
