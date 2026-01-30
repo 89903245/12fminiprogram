@@ -28,7 +28,7 @@
   </view>
 
   <!-- 记录列表 -->
-  <scroll-view scroll-y class="record-list">
+  <scroll-view scroll-y class="record-list" bindscrolltolower="onReachBottom" refresher-enabled refresher-triggered="{{loading}}" bindrefresherrefresh="onPullDownRefresh">
     <block wx:for="{{filteredRecords}}" wx:key="id">
       <view class="record-card {{item.expanded ? 'expanded' : ''}}">
         <!-- 卡片头部 -->
@@ -42,82 +42,71 @@
             <view class="sub-info">
               <view class="sub-item">
                 <image class="sub-icon" src="/images/icons/desk.png" mode="aspectFit"></image>
-                <text>{{item.licensePlate}}</text>
-              </view>
-              <text class="divider">|</text>
-              <view class="sub-item">
-                <image class="sub-icon" src="/images/icons/phone.png" mode="aspectFit"></image>
-                <text>{{item.userPhone}}</text>
+                <text>{{item.licensePlate || '无车牌'}}</text>
               </view>
               <text class="divider">|</text>
               <view class="sub-item date-item">
                 <image class="sub-icon" src="/images/icons/clock.png" mode="aspectFit"></image>
-                <text>{{item.activationDate}}</text>
+                <text>{{item.installTime}}</text>
               </view>
             </view>
           </view>
           <view class="arrow-icon {{item.expanded ? 'up' : 'down'}}"></view>
         </view>
 
-        <!-- 汇总略缩图 (未展开时显示) -->
-        <view class="card-summary-imgs" wx:if="{{!item.expanded}}">
-          <image 
-            wx:for="{{[item.processImages[0], item.finishImages[0]]}}" 
-            wx:for-item="img" 
-            wx:key="*this"
-            src="{{img}}" 
-            mode="aspectFill"
-            class="summary-img"
-          />
-          <view class="img-count">共 {{item.processImages.length + item.finishImages.length}} 张照片</view>
-        </view>
-
         <!-- 详细内容 (展开时显示) -->
         <view class="card-detail" wx:if="{{item.expanded}}">
           <view class="detail-section">
             <view class="detail-item">
-              <text class="label">关联用户：</text>
-              <text class="value">{{item.userPhone}}</text>
+              <text class="label">产品序列号：</text>
+              <text class="value">{{item.sn}}</text>
             </view>
             <view class="detail-item">
-              <text class="label">安装日期：</text>
-              <text class="value">{{item.activationDate}}</text>
+              <text class="label">车牌号码：</text>
+              <text class="value">{{item.licensePlate || '无'}}</text>
             </view>
             <view class="detail-item">
-              <text class="label">安装地址：</text>
-              <text class="value">{{item.location}}</text>
+              <text class="label">司机手机：</text>
+              <text class="value">{{item.driverPhone || '无'}}</text>
+            </view>
+            <view class="detail-item">
+              <text class="label">安装时间：</text>
+              <text class="value">{{item.installTime || '无'}}</text>
             </view>
             <view class="detail-item" wx:if="{{item.remark}}">
-              <text class="label">审核备注：</text>
-              <text class="value text-error">{{item.remark}}</text>
+              <text class="label">备注信息：</text>
+              <text class="value">{{item.remark}}</text>
             </view>
           </view>
 
-          <view class="image-group">
+          <!-- 照片展示 -->
+          <view class="image-group" wx:if="{{item.processImages.length > 0}}">
             <view class="image-title">过程照片 ({{item.processImages.length}})</view>
             <view class="image-grid">
               <image 
                 wx:for="{{item.processImages}}" 
+                wx:for-item="img"
                 wx:key="*this"
-                src="{{item}}" 
+                src="{{img}}" 
                 mode="aspectFill"
                 bindtap="previewImage"
-                data-url="{{item}}"
+                data-url="{{img}}"
                 data-images="{{item.processImages}}"
               />
             </view>
           </view>
 
-          <view class="image-group">
+          <view class="image-group" wx:if="{{item.finishImages.length > 0}}">
             <view class="image-title">完工照片 ({{item.finishImages.length}})</view>
             <view class="image-grid">
               <image 
                 wx:for="{{item.finishImages}}" 
+                wx:for-item="img"
                 wx:key="*this"
-                src="{{item}}" 
+                src="{{img}}" 
                 mode="aspectFill"
                 bindtap="previewImage"
-                data-url="{{item}}"
+                data-url="{{img}}"
                 data-images="{{item.finishImages}}"
               />
             </view>
@@ -126,8 +115,18 @@
       </view>
     </block>
 
+    <!-- 加载中 -->
+    <view class="loading-state" wx:if="{{loading && pageNum > 1}}">
+      <text>加载中...</text>
+    </view>
+
+    <!-- 没有更多了 -->
+    <view class="no-more" wx:if="{{!hasMore && records.length > 0}}">
+      <text>没有更多记录了</text>
+    </view>
+
     <!-- 空状态 -->
-    <view class="empty-state" wx:if="{{filteredRecords.length === 0}}">
+    <view class="empty-state" wx:if="{{filteredRecords.length === 0 && !loading}}">
       <image src="/images/icons/note.png" mode="aspectFit" style="width: 120rpx; height: 120rpx; opacity: 0.2; filter: grayscale(1);"></image>
       <text>暂无相关安装记录</text>
     </view>
