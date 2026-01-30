@@ -232,11 +232,11 @@ Page({
       // 1. 加载云端已激活的4G/API产品
       const myProductsList = await this.formatActivateProduct()
 
-      // 2. 加载本地保存的蓝牙设备
-      const savedBTDevices = wx.getStorageSync('savedBTDevices') || [];
+      // 2. 从数据库加载已绑定的蓝牙设备（而不是从本地存储）
+      const bluetoothDevicesList = await this.formatBluetoothDevices()
 
       // 3. 合并列表 (4G设备在前，蓝牙设备在后)
-      const combinedList = [...myProductsList, ...savedBTDevices];
+      const combinedList = [...myProductsList, ...bluetoothDevicesList];
 
       this.setData({
         myProducts: myProductsList,
@@ -314,6 +314,51 @@ Page({
       }
     }
 
+  },
+
+  //从数据库加载用户已绑定的蓝牙设备
+  async formatBluetoothDevices() {
+    const userInfo = this.data.userInfo;
+    const hasUserInfo = this.data.hasUserInfo;
+    if (hasUserInfo || userInfo) {
+      try {
+        const result = await this.getBoundBluetoothDevices();
+        
+        if (result && (result.code === 200 || result.code === 0) && result.data) {
+          const btDevices = result.data;
+          console.log('[设备列表] 从数据库获取到的蓝牙设备:', btDevices);
+          
+          return btDevices.map((item, index) => {
+            // 从SN中提取后4位作为设备名称
+            const deviceNumber = item.sn && item.sn.length >= 4 
+              ? item.sn.slice(-4) 
+              : (item.sn || '未知');
+            
+            return {
+              id: 'bt_' + (item.btName || item.bsbId),
+              name: '驻车空调' + deviceNumber,
+              sn: item.sn || '未知SN',
+              imei: item.btName, // MAC地址存储在btName字段
+              deviceId: item.btName, // MAC地址也作为deviceId
+              activationDate: this.formatTime(item.createTime) || '--',
+              warrantyDate: '--',
+              image: '',
+              status: item.status === 1 ? 'active' : 'inactive',
+              online: false,
+              connectionType: 'bluetooth', // 标记为蓝牙连接
+              signalStrength: 0
+            };
+          });
+        } else {
+          console.log('[设备列表] 未获取到蓝牙设备或接口调用失败');
+          return [];
+        }
+      } catch (error) {
+        console.error('[设备列表] 获取蓝牙设备时发生错误:', error);
+        return [];
+      }
+    }
+    return [];
   },
 
   // 头像加载错误处理
@@ -1448,6 +1493,45 @@ Page({
       bluetoothDevices: []
     });
 
+    // 先检查手机蓝牙是否开启
+    wx.getBluetoothAdapterState({
+      success: (res) => {
+        console.log('[蓝牙连接] 蓝牙适配器状态:', res);
+        if (!res.available) {
+          wx.showModal({
+            title: '手机蓝牙未开启',
+            content: '请先在手机设置中开启蓝牙功能',
+            showCancel: false,
+            confirmText: '知道了'
+          });
+          this.setData({ 
+            isSearchingBluetooth: false,
+            showBluetoothModal: false 
+          });
+          return;
+        }
+        
+        // 蓝牙已开启，继续获取已绑定设备列表
+        this.loadBoundDevicesAndSearch();
+      },
+      fail: (err) => {
+        console.log('[蓝牙连接] 获取蓝牙状态失败，尝试继续:', err);
+        this.loadBoundDevicesAndSearch();
+      }
+    });
+
+    // 搜索倒计时
+    this.searchCountdown = setInterval(() => {
+      if (this.data.bluetoothSearchTimer > 0) {
+        this.setData({ bluetoothSearchTimer: this.data.bluetoothSearchTimer - 1 });
+      } else {
+        this.stopSearch();
+      }
+    }, 1000);
+  },
+
+  // 加载已绑定设备并开始搜索
+  async loadBoundDevicesAndSearch() {
     // 先获取用户已绑定的蓝牙设备列表
     try {
       wx.showLoading({ title: '加载中...', mask: true });
@@ -1499,19 +1583,23 @@ Page({
       },
       fail: (err) => {
         console.error('蓝牙初始化失败', err);
-        wx.showToast({ title: '请开启手机蓝牙', icon: 'error' });
+        
+        let errorMsg = '请开启手机蓝牙';
+        if (err.errCode === 10001) {
+          errorMsg = '手机蓝牙未开启，请在设置中打开蓝牙';
+        } else if (err.errCode === 10009) {
+          errorMsg = '当前手机系统版本过低，不支持蓝牙功能';
+        }
+        
+        wx.showModal({
+          title: '蓝牙初始化失败',
+          content: errorMsg,
+          showCancel: false,
+          confirmText: '知道了'
+        });
         this.setData({ isSearchingBluetooth: false });
       }
     });
-
-    // 搜索倒计时
-    this.searchCountdown = setInterval(() => {
-      if (this.data.bluetoothSearchTimer > 0) {
-        this.setData({ bluetoothSearchTimer: this.data.bluetoothSearchTimer - 1 });
-      } else {
-        this.stopSearch();
-      }
-    }, 1000);
   },
 
   //开始搜索
@@ -1683,6 +1771,32 @@ Page({
 
     wx.showLoading({ title: '正在初始化蓝牙...', mask: true });
 
+    // 先检查蓝牙状态
+    wx.getBluetoothAdapterState({
+      success: (res) => {
+        console.log('[蓝牙连接] 蓝牙适配器状态:', res);
+        if (!res.available) {
+          wx.hideLoading();
+          wx.showModal({
+            title: '手机蓝牙未开启',
+            content: '请先在手机设置中开启蓝牙功能后重试',
+            showCancel: false,
+            confirmText: '知道了'
+          });
+          return;
+        }
+        
+        // 蓝牙已开启，继续连接
+        this.proceedBLEConnectionFromIndex(deviceId, device);
+      },
+      fail: (err) => {
+        console.log('[蓝牙连接] 获取蓝牙状态失败，尝试初始化:', err);
+        this.proceedBLEConnectionFromIndex(deviceId, device);
+      }
+    });
+  },
+
+  proceedBLEConnectionFromIndex(deviceId, device) {
     // 必须首先初始化蓝牙适配器，否则会报 "not init" 错误
     wx.openBluetoothAdapter({
       success: (res) => {
@@ -1693,15 +1807,20 @@ Page({
       fail: (err) => {
         console.error('蓝牙初始化失败', err);
         wx.hideLoading();
+        
+        let errorMsg = '蓝牙初始化失败';
         if (err.errCode === 10001) {
-          wx.showModal({
-            title: '提示',
-            content: '请检查手机蓝牙是否开启',
-            showCancel: false
-          });
-        } else {
-          wx.showToast({ title: '蓝牙初始化失败', icon: 'none' });
+          errorMsg = '手机蓝牙未开启，请在设置中打开蓝牙后重试';
+        } else if (err.errCode === 10009) {
+          errorMsg = '当前手机系统版本过低，不支持蓝牙功能（需要Android 4.3以上）';
         }
+        
+        wx.showModal({
+          title: '无法连接',
+          content: errorMsg,
+          showCancel: false,
+          confirmText: '知道了'
+        });
       }
     });
   },
@@ -1709,9 +1828,32 @@ Page({
   // 内部方法：执行实际的蓝牙连接
   _startBLEConnection(deviceId, device) {
     wx.showLoading({ title: '正在连接设备...', mask: true });
+    
+    // 设置连接超时（15秒）
+    const connectionTimeout = setTimeout(() => {
+      wx.hideLoading();
+      wx.closeBLEConnection({ deviceId });
+      
+      wx.showModal({
+        title: '连接超时',
+        content: '未检测到蓝牙信号，请检查：\n1. 设备是否已通电\n2. 设备是否在信号范围内\n3. 设备蓝牙功能是否正常',
+        showCancel: true,
+        cancelText: '取消',
+        confirmText: '重试',
+        success: (res) => {
+          if (res.confirm) {
+            // 用户点击重试
+            this._executeBTConnect(device);
+          }
+        }
+      });
+    }, 15000);
+    
     wx.createBLEConnection({
       deviceId,
+      timeout: 15000, // 设置15秒超时
       success: (res) => {
+        clearTimeout(connectionTimeout); // 清除超时计时器
         console.log('蓝牙连接成功', res);
 
         // 构建蓝牙设备元数据对象
@@ -1757,7 +1899,7 @@ Page({
         app.globalData.bleDeviceId = deviceId;
         app.globalData.isBluetoothConnected = true;
 
-        // 持久化保存
+        // 持久化保存（保留本地存储作为缓存）
         let savedBTDevices = wx.getStorageSync('savedBTDevices') || [];
         const btIndex = savedBTDevices.findIndex(d => d.deviceId === deviceId);
         if (btIndex === -1) {
@@ -1775,8 +1917,43 @@ Page({
 
       },
       fail: (err) => {
+        clearTimeout(connectionTimeout); // 清除超时计时器
         console.error('蓝牙连接失败', err);
-        wx.showToast({ title: '连接失败', icon: 'error' });
+        wx.hideLoading();
+        
+        // 根据错误码给出具体提示
+        let errorTitle = '连接失败';
+        let errorContent = '';
+        
+        if (err.errCode === 10003) {
+          errorTitle = '连接失败';
+          errorContent = '未检测到蓝牙信号，可能原因：\n1. 设备未通电\n2. 设备距离过远\n3. 蓝牙模块异常';
+        } else if (err.errCode === 10012) {
+          errorTitle = '连接超时';
+          errorContent = '连接设备超时，请检查：\n1. 设备是否已通电\n2. 设备是否在附近\n3. 其他设备是否正在连接此设备';
+        } else if (err.errCode === 10002) {
+          errorTitle = '设备不存在';
+          errorContent = '未找到该蓝牙设备，请确认：\n1. 设备是否已通电\n2. 重新搜索设备';
+        } else if (err.errCode === 10006) {
+          errorTitle = '连接已断开';
+          errorContent = '蓝牙连接意外断开，请重试';
+        } else {
+          errorContent = `错误代码：${err.errCode}\n未检测到蓝牙信号，请检查设备是否通电`;
+        }
+        
+        wx.showModal({
+          title: errorTitle,
+          content: errorContent,
+          showCancel: true,
+          cancelText: '取消',
+          confirmText: '重试',
+          success: (res) => {
+            if (res.confirm) {
+              // 用户点击重试
+              this._executeBTConnect(device);
+            }
+          }
+        });
       },
       complete: () => {
         wx.hideLoading();

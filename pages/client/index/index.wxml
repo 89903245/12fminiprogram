@@ -142,7 +142,7 @@
                   </view>
                   <view class="info-row">
                     <text class="info-label">连接方式：</text>
-                    <text class="info-value">{{item.connectionType}}</text>
+                    <text class="info-value">{{item.connectionType === '4g' ? '4G' : item.connectionType === 'bluetooth' ? '蓝牙' : item.connectionType}}</text>
                   </view>
                 </view>
                 <!-- 4. 取消配对按钮 -->
@@ -186,7 +186,7 @@
       <view class="display-row">
         <view class="display-item">
           <text class="display-label">开机状态</text>
-          <text class="display-value {{deviceStatus.ps === 1 ? 'active' : ''}}">{{deviceStatus.ps === 1 ? 'ON' : 'OFF'}}</text>
+          <text class="display-value {{deviceStatus.ps === 1 ? 'active' : ''}}">{{deviceStatus.ps === 1 ? '开' : '关'}}</text>
         </view>
         <view class="display-item">
           <text class="display-label">信号</text>
@@ -245,11 +245,11 @@
       <view class="display-row">
         <view class="display-item">
           <text class="display-label">上下摆风</text>
-          <text class="display-value {{deviceStatus.sxbf === 1 ? 'active' : ''}}">{{deviceStatus.sxbf === 1 ? 'ON' : 'OFF'}}</text>
+          <text class="display-value {{deviceStatus.sxbf === 1 ? 'active' : ''}}">{{deviceStatus.sxbf === 1 ? '开' : '关'}}</text>
         </view>
         <view class="display-item">
           <text class="display-label">左右摆风</text>
-          <text class="display-value {{deviceStatus.zybf === 1 ? 'active' : ''}}">{{deviceStatus.zybf === 1 ? 'ON' : 'OFF'}}</text>
+          <text class="display-value {{deviceStatus.zybf === 1 ? 'active' : ''}}">{{deviceStatus.zybf === 1 ? '开' : '关'}}</text>
         </view>
         <view class="display-item">
           <text class="display-label">电压</text>
@@ -261,15 +261,15 @@
       <view class="display-row">
         <view class="display-item">
           <text class="display-label">照明灯</text>
-          <text class="display-value {{deviceStatus.light === 1 ? 'active' : ''}}">{{deviceStatus.light === 1 ? 'ON' : 'OFF'}}</text>
+          <text class="display-value {{deviceStatus.light === 1 ? 'active' : ''}}">{{deviceStatus.light === 1 ? '开' : '关'}}</text>
         </view>
         <view class="display-item">
           <text class="display-label">氛围灯</text>
-          <text class="display-value {{deviceStatus.fl >= 1 ? 'active' : ''}}">{{deviceStatus.fl >= 1 ? 'ON' : 'OFF'}}</text>
+          <text class="display-value {{deviceStatus.fl >= 1 ? 'active' : ''}}">{{deviceStatus.fl >= 1 ? '开' : '关'}}</text>
         </view>
         <view class="display-item">
           <text class="display-label">负离子</text>
-          <text class="display-value {{deviceStatus.fu === 1 ? 'active' : ''}}">{{deviceStatus.fu === 1 ? 'ON' : 'OFF'}}</text>
+          <text class="display-value {{deviceStatus.fu === 1 ? 'active' : ''}}">{{deviceStatus.fu === 1 ? '开' : '关'}}</text>
         </view>
       </view>
     </view>

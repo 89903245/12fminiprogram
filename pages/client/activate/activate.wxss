@@ -323,9 +323,7 @@ page {
   padding: 30rpx;
   margin: 30rpx 0;
   box-shadow: 0 4rpx 20rpx rgba(82, 196, 26, 0.3);
-}
-
-.verify-header {
+}.verify-header {
   display: flex;
   align-items: center;
   margin-bottom: 20rpx;

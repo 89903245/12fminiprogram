@@ -82,15 +82,30 @@ Page({
       bluetoothDevices: []
     });
 
-    wx.openBluetoothAdapter({
+    // 先检查蓝牙状态
+    wx.getBluetoothAdapterState({
       success: (res) => {
-        console.log('[蓝牙激活] 蓝牙模块初始化成功');
-        this.startSearch();
+        console.log('[蓝牙激活] 蓝牙适配器状态:', res);
+        if (!res.available) {
+          wx.showModal({
+            title: '手机蓝牙未开启',
+            content: '请先在手机设置中开启蓝牙功能',
+            showCancel: false,
+            confirmText: '知道了'
+          });
+          this.setData({ isSearchingBluetooth: false });
+          return;
+        }
+        
+        if (!res.discovering) {
+          this.initBluetoothAdapter();
+        } else {
+          this.startSearch();
+        }
       },
       fail: (err) => {
-        console.error('[蓝牙激活] 蓝牙初始化失败', err);
-        wx.showToast({ title: '请开启手机蓝牙', icon: 'error' });
-        this.setData({ isSearchingBluetooth: false });
+        console.log('[蓝牙激活] 获取蓝牙状态失败，尝试初始化:', err);
+        this.initBluetoothAdapter();
       }
     });
 
@@ -102,6 +117,47 @@ Page({
         this.stopSearch();
       }
     }, 1000);
+  },
+
+  initBluetoothAdapter() {
+    wx.openBluetoothAdapter({
+      success: (res) => {
+        console.log('[蓝牙激活] 蓝牙模块初始化成功');
+        this.startSearch();
+      },
+      fail: (err) => {
+        console.error('[蓝牙激活] 蓝牙初始化失败', err);
+        let errorMsg = '请开启手机蓝牙';
+        
+        if (err.errCode === 10001) {
+          errorMsg = '手机蓝牙未开启，请在设置中打开蓝牙';
+        } else if (err.errCode === 10002) {
+          errorMsg = '没有找到指定设备';
+        } else if (err.errCode === 10003) {
+          errorMsg = '连接失败';
+        } else if (err.errCode === 10004) {
+          errorMsg = '没有找到指定服务';
+        } else if (err.errCode === 10005) {
+          errorMsg = '没有找到指定特征值';
+        } else if (err.errCode === 10006) {
+          errorMsg = '当前连接已断开';
+        } else if (err.errCode === 10007) {
+          errorMsg = '当前特征值不支持此操作';
+        } else if (err.errCode === 10008) {
+          errorMsg = '其余所有系统上报的异常';
+        } else if (err.errCode === 10009) {
+          errorMsg = 'Android 系统特有，系统版本低于 4.3 不支持BLE';
+        }
+        
+        wx.showModal({
+          title: '蓝牙初始化失败',
+          content: errorMsg,
+          showCancel: false,
+          confirmText: '知道了'
+        });
+        this.setData({ isSearchingBluetooth: false });
+      }
+    });
   },
 
   startSearch() {
@@ -240,6 +296,32 @@ Page({
 
     wx.showLoading({ title: '正在初始化蓝牙...', mask: true });
 
+    // 先检查蓝牙状态
+    wx.getBluetoothAdapterState({
+      success: (res) => {
+        console.log('[蓝牙激活] 蓝牙适配器状态:', res);
+        if (!res.available) {
+          wx.hideLoading();
+          wx.showModal({
+            title: '手机蓝牙未开启',
+            content: '请先在手机设置中开启蓝牙功能后重试',
+            showCancel: false,
+            confirmText: '知道了'
+          });
+          return;
+        }
+        
+        // 蓝牙已开启，继续连接
+        this.proceedBLEConnection(deviceId, device);
+      },
+      fail: (err) => {
+        console.log('[蓝牙激活] 获取蓝牙状态失败，尝试初始化:', err);
+        this.proceedBLEConnection(deviceId, device);
+      }
+    });
+  },
+
+  proceedBLEConnection(deviceId, device) {
     wx.openBluetoothAdapter({
       success: (res) => {
         console.log('[蓝牙激活] 蓝牙适配器初始化成功');
@@ -249,24 +331,52 @@ Page({
       fail: (err) => {
         console.error('[蓝牙激活] 蓝牙初始化失败', err);
         wx.hideLoading();
+        
+        let errorMsg = '蓝牙初始化失败';
         if (err.errCode === 10001) {
-          wx.showModal({
-            title: '提示',
-            content: '请检查手机蓝牙是否开启',
-            showCancel: false
-          });
-        } else {
-          wx.showToast({ title: '蓝牙初始化失败', icon: 'none' });
+          errorMsg = '手机蓝牙未开启，请在设置中打开蓝牙后重试';
+        } else if (err.errCode === 10009) {
+          errorMsg = '当前手机系统版本过低，不支持蓝牙功能（需要Android 4.3以上）';
         }
+        
+        wx.showModal({
+          title: '无法连接',
+          content: errorMsg,
+          showCancel: false,
+          confirmText: '知道了'
+        });
       }
     });
   },
 
   _startBLEConnection(deviceId, device) {
     wx.showLoading({ title: '正在连接设备...', mask: true });
+    
+    // 设置连接超时（15秒）
+    const connectionTimeout = setTimeout(() => {
+      wx.hideLoading();
+      wx.closeBLEConnection({ deviceId });
+      
+      wx.showModal({
+        title: '连接超时',
+        content: '未检测到蓝牙信号，请检查：\n1. 设备是否已通电\n2. 设备是否在信号范围内\n3. 设备蓝牙功能是否正常',
+        showCancel: true,
+        cancelText: '取消',
+        confirmText: '重试',
+        success: (res) => {
+          if (res.confirm) {
+            // 用户点击重试
+            this._executeBTConnect(device);
+          }
+        }
+      });
+    }, 15000);
+    
     wx.createBLEConnection({
       deviceId,
+      timeout: 15000, // 设置15秒超时
       success: (res) => {
+        clearTimeout(connectionTimeout); // 清除超时计时器
         console.log('[蓝牙激活] 蓝牙连接成功', res);
 
         this.setData({
@@ -283,9 +393,40 @@ Page({
         this.getBLEServices(deviceId);
       },
       fail: (err) => {
+        clearTimeout(connectionTimeout); // 清除超时计时器
         console.error('[蓝牙激活] 蓝牙连接失败', err);
         wx.hideLoading();
-        wx.showToast({ title: '连接失败', icon: 'error' });
+        
+        // 根据错误码给出具体提示
+        let errorTitle = '连接失败';
+        let errorContent = '';
+        
+        if (err.errCode === 10003) {
+          errorTitle = '连接失败';
+          errorContent = '未检测到蓝牙信号，可能原因：\n1. 设备未通电\n2. 设备距离过远\n3. 蓝牙模块异常';
+        } else if (err.errCode === 10012) {
+          errorTitle = '连接超时';
+          errorContent = '连接设备超时，请检查：\n1. 设备是否已通电\n2. 设备是否在附近\n3. 其他设备是否正在连接此设备';
+        } else if (err.errCode === 10002) {
+          errorTitle = '设备不存在';
+          errorContent = '未找到该蓝牙设备，请确认：\n1. 设备是否已通电\n2. 重新搜索设备';
+        } else {
+          errorContent = `错误代码：${err.errCode}\n未检测到蓝牙信号，请检查设备是否通电`;
+        }
+        
+        wx.showModal({
+          title: errorTitle,
+          content: errorContent,
+          showCancel: true,
+          cancelText: '取消',
+          confirmText: '重试',
+          success: (res) => {
+            if (res.confirm) {
+              // 用户点击重试
+              this._executeBTConnect(device);
+            }
+          }
+        });
       },
       complete: () => {
         wx.hideLoading();
