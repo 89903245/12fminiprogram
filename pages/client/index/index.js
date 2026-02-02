@@ -805,9 +805,9 @@ Page({
       }
       if (device.connectionType === 'bluetooth') {
         console.log('连接蓝牙设备：', device)
+        this.stopAllPolling();
         if (this.data.isBluetoothConnected) {
-          // this.getDeviceStatusByBluetooth();
-          this.stopAllPolling();
+          this.startBluetoothIdlePolling(); // 蓝牙连接时启动 2s 轮询读取属性状态
         } else {
           console.log('蓝牙未连接，跳过状态查询')
         }
@@ -918,19 +918,37 @@ Page({
     this.stopAllPolling();
   },
 
-  // 停止所有轮询和计时
+  // 停止所有轮询和计时（含 4G 与蓝牙轮询）
   stopAllPolling() {
     if (this._pollTimer) clearInterval(this._pollTimer);
     if (this._debounceTimer) clearTimeout(this._debounceTimer);
     if (this._longPressDelay) clearTimeout(this._longPressDelay); // Clear long press timers too
     if (this._longPressTimer) clearInterval(this._longPressTimer); // Clear long press timers too
     if (this._idleTimeout) clearTimeout(this._idleTimeout); // Clear inactivity timer
+    if (this._bluetoothPollTimer) clearInterval(this._bluetoothPollTimer);
     this._pollTimer = null;
     this._debounceTimer = null;
     this._longPressDelay = null;
     this._longPressTimer = null;
     this._idleTimeout = null;
+    this._bluetoothPollTimer = null;
     console.log('[System] 已停止所有轮询和计时');
+  },
+
+  // 开启蓝牙空闲轮询：每 2s 发送一次读取属性状态指令 AA F1 01 00 00 00 00 00 00 00 00 63
+  startBluetoothIdlePolling() {
+    if (this._bluetoothPollTimer) return;
+    const device = this.data.selectedDevice;
+    if (!device || device.connectionType !== 'bluetooth' || !this.data.isBluetoothConnected || !this.isPageActive) return;
+    console.log('[System] 启动蓝牙轮询 (2s interval, 读取属性状态)');
+    this._bluetoothPollTimer = setInterval(() => {
+      if (!this.isPageActive) return;
+      if (this.data.selectedDevice?.connectionType !== 'bluetooth' || !this.data.isBluetoothConnected) {
+        this.stopAllPolling();
+        return;
+      }
+      this.getDeviceStatusByBluetooth();
+    }, 2 * 1000);
   },
 
   // 开启空闲轮询 (默认模式: 每3s执行一次GET)
@@ -1903,9 +1921,10 @@ Page({
         // 连接成功开始监听蓝牙信息
         this.startBluetoothDataListener();
 
-        // 延迟发送状态查询指令，确保监听已就绪
+        // 延迟发送一次状态查询指令，确保监听已就绪，并启动 2s 轮询
         setTimeout(() => {
           this.getDeviceStatusByBluetooth();
+          this.startBluetoothIdlePolling();
         }, 500);
       }
     });
@@ -2330,6 +2349,7 @@ Page({
         app.globalData.bleWriteCharId = '';
 
         this.stopBluetoothDataListener();
+        this.stopAllPolling(); // 停止蓝牙 2s 轮询
 
         wx.showModal({
           title: '连接异常',
