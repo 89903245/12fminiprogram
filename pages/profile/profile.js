@@ -139,7 +139,7 @@ Page({
 
   goBluetoothActivate() {
     wx.navigateTo({
-      url: '/pages/client/activate/activate?connectionType=bluetooth',
+      url: '/pages/client/activate/bluetooth-connect',
     })
   },
 

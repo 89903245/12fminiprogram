@@ -310,6 +310,10 @@ Page({
         }
       } catch (error) {
         console.error('获取激活产品时发生错误:', error);
+        wx.showToast({
+          title:error,
+          icon:'',
+        })
         return [];
       }
     }
@@ -449,7 +453,6 @@ Page({
     this.setData({
       deviceStatus: this.data.offlineDeviceStatus
     })
-
     const index = e.currentTarget.dataset.index;
     const device = this.data.deviceList[index];
 
