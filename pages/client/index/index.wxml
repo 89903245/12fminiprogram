@@ -145,8 +145,8 @@
                     <text class="info-value">{{item.connectionType==='bluetooth'? '蓝牙连接':'4G'}}</text>
                   </view>
                 </view>
-                <!-- 4. 取消配对按钮 -->
-                <view class="device-action-btn-red" catchtap="onUnpairDevice" data-index="{{index}}" data-item="{{item}}" wx:if="{{item.connectionType === 'bluetooth'}}">
+                <!-- 4. 取消配对/解绑按钮 -->
+                <view class="device-action-btn-red" catchtap="onUnpairDevice" data-index="{{index}}" data-item="{{item}}">
                     <text class="delete-icon">×</text>
                   </view>
               </view>

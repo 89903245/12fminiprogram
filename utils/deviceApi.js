@@ -57,11 +57,19 @@ function getUserActiveDevice() {
     return app.apiRequest('/pro/banding/my', 'GET');
 }
 
+/**
+ * 解绑设备
+ */
+function unbind4GDevice(sn) {
+    return app.apiRequest(`/pro/banding/unbind/bySn?sn=${sn}`, 'POST');
+}
+
 module.exports = {
     getDeviceInfo,
     getDevicePropertyDetail,
     setDeviceDesiredProperty,
     getUserActiveDevice,
     bind4GDevice,
-    activateDevice
+    activateDevice,
+    unbind4GDevice
 };
