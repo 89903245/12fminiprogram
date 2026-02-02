@@ -51,16 +51,10 @@ function unbindDevice(sn){
   return app.apiRequest('/pro/banding/unbind','POST', {sn: sn});
 }
 
-//获取用户已绑定的蓝牙设备列表
-function getBoundBluetoothDevices(){
-  return app.apiRequest('/pro/bindSnBt/listByUserId','GET');
-}
-
 module.exports = {
     getDeviceInfo,
     getDevicePropertyDetail,
     setDeviceDesiredProperty,
     getUserActiveDevice,
-    unbindDevice,
-    getBoundBluetoothDevices
+    unbindDevice
 };

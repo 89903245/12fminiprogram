@@ -327,9 +327,7 @@ page {
   display: flex;
   align-items: center;
   margin-bottom: 20rpx;
-}
-
-.verify-icon {
+}.verify-icon {
   width: 48rpx;
   height: 48rpx;
   background: #FFFFFF;

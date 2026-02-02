@@ -232,8 +232,8 @@ Page({
       // 1. 加载云端已激活的4G/API产品
       const myProductsList = await this.formatActivateProduct()
 
-      // 2. 从数据库加载已绑定的蓝牙设备（而不是从本地存储）
-      const bluetoothDevicesList = await this.formatBluetoothDevices()
+      // 2. 从缓存加载已激活的蓝牙设备
+      const bluetoothDevicesList = this.formatBluetoothDevices()
 
       // 3. 合并列表 (4G设备在前，蓝牙设备在后)
       const combinedList = [...myProductsList, ...bluetoothDevicesList];
@@ -316,49 +316,16 @@ Page({
 
   },
 
-  //从数据库加载用户已绑定的蓝牙设备
-  async formatBluetoothDevices() {
-    const userInfo = this.data.userInfo;
-    const hasUserInfo = this.data.hasUserInfo;
-    if (hasUserInfo || userInfo) {
-      try {
-        const result = await this.getBoundBluetoothDevices();
-        
-        if (result && (result.code === 200 || result.code === 0) && result.data) {
-          const btDevices = result.data;
-          console.log('[设备列表] 从数据库获取到的蓝牙设备:', btDevices);
-          
-          return btDevices.map((item, index) => {
-            // 从SN中提取后4位作为设备名称
-            const deviceNumber = item.sn && item.sn.length >= 4 
-              ? item.sn.slice(-4) 
-              : (item.sn || '未知');
-            
-            return {
-              id: 'bt_' + (item.btName || item.bsbId),
-              name: '驻车空调' + deviceNumber,
-              sn: item.sn || '未知SN',
-              imei: item.btName, // MAC地址存储在btName字段
-              deviceId: item.btName, // MAC地址也作为deviceId
-              activationDate: this.formatTime(item.createTime) || '--',
-              warrantyDate: '--',
-              image: '',
-              status: item.status === 1 ? 'active' : 'inactive',
-              online: false,
-              connectionType: 'bluetooth', // 标记为蓝牙连接
-              signalStrength: 0
-            };
-          });
-        } else {
-          console.log('[设备列表] 未获取到蓝牙设备或接口调用失败');
-          return [];
-        }
-      } catch (error) {
-        console.error('[设备列表] 获取蓝牙设备时发生错误:', error);
-        return [];
-      }
+  // 从缓存加载用户已激活的蓝牙设备（4G设备仍从数据库查）
+  formatBluetoothDevices() {
+    try {
+      const savedBTDevices = wx.getStorageSync('savedBTDevices') || [];
+      console.log('[设备列表] 从缓存获取到的蓝牙设备:', savedBTDevices);
+      return savedBTDevices;
+    } catch (error) {
+      console.error('[设备列表] 获取蓝牙设备缓存时发生错误:', error);
+      return [];
     }
-    return [];
   },
 
   // 头像加载错误处理
@@ -832,14 +799,14 @@ Page({
       console.log('检查选中设备状态：', device)
       if (!device) {
         console.log('设备列表无设备')
-        this.clearAllTimers();
+        this.stopAllPolling();
         return;
       }
       if (device.connectionType === 'bluetooth') {
         console.log('连接蓝牙设备：', device)
         if (this.data.isBluetoothConnected) {
           // this.getDeviceStatusByBluetooth();
-          this.clearAllTimers();
+          this.stopAllPolling();
         } else {
           console.log('蓝牙未连接，跳过状态查询')
         }
@@ -1468,22 +1435,6 @@ Page({
 
   // --- 蓝牙搜索与连接逻辑 ---
 
-  /**
-   * 查询当前用户已绑定的蓝牙设备列表
-   * 接口：GET /pro/bindSnBt/listByUserId
-   * 不传userId参数则查询当前登录用户的数据
-   */
-  async getBoundBluetoothDevices() {
-    try {
-      const result = await app.apiRequest('/pro/bindSnBt/listByUserId', 'GET', {});
-      console.log('[蓝牙连接] 查询已绑定蓝牙设备结果:', result);
-      return result;
-    } catch (error) {
-      console.error('[蓝牙连接] 查询已绑定蓝牙设备失败:', error);
-      throw error;
-    }
-  },
-
   async startBluetoothDiscovery() {
     if (this.data.isSearchingBluetooth) return;
 
@@ -1511,12 +1462,12 @@ Page({
           return;
         }
         
-        // 蓝牙已开启，继续获取已绑定设备列表
-        this.loadBoundDevicesAndSearch();
+        // 蓝牙已开启，直接搜索附近以颐尔福空调为前缀的蓝牙设备
+        this.openAdapterAndSearch();
       },
       fail: (err) => {
         console.log('[蓝牙连接] 获取蓝牙状态失败，尝试继续:', err);
-        this.loadBoundDevicesAndSearch();
+        this.openAdapterAndSearch();
       }
     });
 
@@ -1530,52 +1481,8 @@ Page({
     }, 1000);
   },
 
-  // 加载已绑定设备并开始搜索
-  async loadBoundDevicesAndSearch() {
-    // 先获取用户已绑定的蓝牙设备列表
-    try {
-      wx.showLoading({ title: '加载中...', mask: true });
-      const boundDevicesResult = await this.getBoundBluetoothDevices();
-      wx.hideLoading();
-      
-      if (boundDevicesResult && (boundDevicesResult.code === 200 || boundDevicesResult.code === 0)) {
-        // 从返回的data数组中提取btName字段（btName存储的是MAC地址）
-        const boundDeviceIds = (boundDevicesResult.data || []).map(item => item.btName).filter(Boolean);
-        console.log('[蓝牙连接] 已绑定的蓝牙设备MAC地址:', boundDeviceIds);
-        this.setData({ boundBluetoothDeviceIds: boundDeviceIds });
-        
-        if (boundDeviceIds.length === 0) {
-          wx.showToast({
-            title: '您还没有绑定任何蓝牙设备',
-            icon: 'none',
-            duration: 2000
-          });
-          this.setData({ isSearchingBluetooth: false, showBluetoothModal: false });
-          return;
-        }
-      } else {
-        console.warn('[蓝牙连接] 获取已绑定设备失败');
-        wx.showToast({
-          title: '获取已绑定设备失败',
-          icon: 'none',
-          duration: 2000
-        });
-        this.setData({ isSearchingBluetooth: false, showBluetoothModal: false });
-        return;
-      }
-    } catch (error) {
-      wx.hideLoading();
-      console.error('[蓝牙连接] 获取已绑定设备异常:', error);
-      wx.showToast({
-        title: '获取已绑定设备失败',
-        icon: 'none',
-        duration: 2000
-      });
-      this.setData({ isSearchingBluetooth: false, showBluetoothModal: false });
-      return;
-    }
-
-    // 开启蓝牙模块
+  // 开启蓝牙适配器并搜索附近以颐尔福空调为前缀的蓝牙设备
+  openAdapterAndSearch() {
     wx.openBluetoothAdapter({
       success: (res) => {
         console.log('蓝牙模块初始化成功');
@@ -1597,37 +1504,23 @@ Page({
           showCancel: false,
           confirmText: '知道了'
         });
-        this.setData({ isSearchingBluetooth: false });
+        this.setData({ isSearchingBluetooth: false, showBluetoothModal: false });
       }
     });
   },
 
-  //开始搜索
+  // 搜索附近所有以颐尔福空调为前缀的蓝牙设备
   startSearch() {
-    const boundDeviceIds = this.data.boundBluetoothDeviceIds || [];
-    const hasBoundDevices = boundDeviceIds.length > 0;
-    
     function filterFunc(d) {
       if ((d.name || d.localName) && d.name !== '未知设备') {
-        // 如果有已绑定的设备列表，只显示已绑定的设备（通过MAC地址/deviceId匹配）
-        if (hasBoundDevices) {
-          const deviceId = d.deviceId || '';
-          const isBound = boundDeviceIds.some(boundDeviceId => {
-            const boundId = (boundDeviceId || '').trim();
-            return deviceId === boundId || deviceId.toLowerCase() === boundId.toLowerCase();
-          });
-          if (!isBound) {
-            return false; // 不在已绑定列表中，过滤掉
-          }
+        const deviceName = (d.name || d.localName || '');
+        if (deviceName.includes('颐尔福空调')) {
+          return true;
         }
-        
-        // 检查UUID是否符合空调设备
         if (d.advertisServiceUUIDs && d.advertisServiceUUIDs.length > 0) {
           for (let i = 0; i < d.advertisServiceUUIDs.length; i++) {
             const uuid = d.advertisServiceUUIDs[i];
-            console.log("uuid:", uuid.slice(0, 8));
             if (uuid.slice(0, 8) === "0000FFE0" || uuid.slice(0, 8) === "0000FFE7") {
-              console.log("注册空调蓝牙设备");
               return true;
             }
           }
@@ -1638,7 +1531,7 @@ Page({
     wx.startBluetoothDevicesDiscovery({
       allowDuplicatesKey: false,
       success: (res) => {
-        console.log('开始搜索蓝牙设备', hasBoundDevices ? `(仅搜索已绑定设备MAC地址: ${boundDeviceIds.join(', ')})` : '(搜索所有设备)');
+        console.log('开始搜索蓝牙设备（以颐尔福空调为前缀）');
         // 监听发现新设备
         wx.onBluetoothDeviceFound((res) => {
           const newDevices = res.devices.filter(filterFunc);

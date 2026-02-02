@@ -58,12 +58,27 @@ Page({
     }
   },
 
+  onHide() {
+    // 页面隐藏时（如 switchTab 返回首页）必须清理，否则蜂鸣器定时器等会继续运行，导致首页连接后仍收到激活页的默认指令
+    this.stopSearch();
+    this.stopBeepCommand();
+    this.stopBluetoothDataListener();
+    app.globalData.isBluetoothConnected = false;
+    app.globalData.bleDeviceId = '';
+    app.globalData.bleServiceId = '';
+    app.globalData.bleWriteCharId = '';
+  },
+
   onUnload() {
     // 页面卸载时清理蓝牙资源
     this.stopSearch();
-    this.stopBeepCommand(); // 停止蜂鸣器指令
+    this.stopBeepCommand();
+    this.stopBluetoothDataListener();
+    app.globalData.isBluetoothConnected = false;
+    app.globalData.bleDeviceId = '';
+    app.globalData.bleServiceId = '';
+    app.globalData.bleWriteCharId = '';
     if (this.data.isBluetoothConnected && this.data.connectedDevice) {
-      this.stopBluetoothDataListener();
       wx.closeBLEConnection({
         deviceId: this.data.connectedDevice.deviceId
       });
@@ -164,7 +179,7 @@ Page({
     function filterFunc(d) {
       if ((d.name || d.localName) && d.name !== '未知设备') {
         const deviceName = (d.name || d.localName || '').toUpperCase();
-        if (deviceName.includes('颐尔福空调_')) {
+        if (deviceName.includes('颐尔福空调')) {
           return true;
         }
         
@@ -719,36 +734,23 @@ Page({
         throw new Error('设备信息丢失');
       }
 
-      // 2. 先调用API上传SN码和MAC地址（deviceId）到数据库
-      const macAddress = device.deviceId; // MAC地址就是deviceId
-      console.log('[蓝牙激活] 步骤1: 上传激活信息到服务器');
-      wx.showLoading({ title: '正在保存激活信息...' });
-      const uploadResult = await this.uploadActivationInfo(macAddress);
-      
-      // 3. 确认数据库写入成功后才下发激活指令
-      if (!uploadResult || (uploadResult.code !== 200 && uploadResult.code !== 0)) {
-        throw new Error(uploadResult?.msg || '激活信息保存失败，请重试');
-      }
-      
-      console.log('[蓝牙激活] 数据库写入成功，开始下发激活指令');
-      
-      // 4. 发送开机指令（第一步）
-      console.log('[蓝牙激活] 步骤2: 发送开机指令');
+      // 2. 发送开机指令（第一步）
+      console.log('[蓝牙激活] 步骤1: 发送开机指令');
       wx.showLoading({ title: '正在激活设备...' });
       await this.sendActivationCommand(device);
       
       // 等待一小段时间
       await new Promise(resolve => setTimeout(resolve, 500));
       
-      // 5. 发送解锁指令（第二步）
-      console.log('[蓝牙激活] 步骤3: 发送解锁指令');
+      // 3. 发送解锁指令（第二步）
+      console.log('[蓝牙激活] 步骤2: 发送解锁指令');
       await this.sendShutdownCommand(device);
       
       // 等待一小段时间确保指令执行
       await new Promise(resolve => setTimeout(resolve, 500));
       
-      // 6. 保存蓝牙设备到设备列表
-      console.log('[蓝牙激活] 步骤4: 保存设备到设备列表');
+      // 4. 保存蓝牙设备到缓存（设备列表从缓存读取）
+      console.log('[蓝牙激活] 步骤3: 保存设备到缓存');
       const deviceNumber = this.data.activationSn.length >= 4 
         ? this.data.activationSn.slice(-4) 
         : this.data.activationSn.slice(-this.data.activationSn.length);
@@ -787,7 +789,7 @@ Page({
       wx.setStorageSync('selectedDeviceImei', bluetoothDevice.sn);
       console.log('[蓝牙激活] 设备列表已保存到Storage');
       
-      // 7. 激活完成
+      // 5. 激活完成
       wx.hideLoading();
       wx.showToast({
         title: '激活成功',
@@ -797,8 +799,15 @@ Page({
       
       // 延迟返回主界面
       setTimeout(() => {
-        // 清理蓝牙连接
+        // 先停止所有定时器与监听，避免首页连接后仍收到激活页的默认指令（如蜂鸣器）
+        this.stopBeepCommand();
+        this.stopSearch();
         this.stopBluetoothDataListener();
+        app.globalData.isBluetoothConnected = false;
+        app.globalData.bleDeviceId = '';
+        app.globalData.bleServiceId = '';
+        app.globalData.bleWriteCharId = '';
+        // 再断开连接并关闭适配器
         if (this.data.connectedDevice) {
           wx.closeBLEConnection({
             deviceId: this.data.connectedDevice.deviceId
@@ -820,45 +829,6 @@ Page({
         icon: 'none',
         duration: 3000
       });
-    }
-  },
-
-  /**
-   * 上传激活信息到服务器（SN绑定BT）
-   * @param {string} macAddress - MAC地址（deviceId）
-   */
-  async uploadActivationInfo(macAddress) {
-    try {
-      const result = await app.apiRequest('/pro/bindSnBt', 'POST', {
-        sn: this.data.activationSn,
-        btName: macAddress // 上传MAC地址而不是蓝牙名称
-      });
-      console.log('[蓝牙激活] 上传激活信息结果:', result);
-      return result;
-    } catch (error) {
-      console.error('[蓝牙激活] 上传激活信息失败:', error);
-      throw error;
-    }
-  },
-
-  /**
-   * 查询当前用户已绑定的蓝牙设备列表（预留接口，暂不使用）
-   * 接口：GET /pro/bindSnBt/listByUserId
-   * 不传userId参数则查询当前登录用户的数据
-   * 返回格式：{code:0, msg:"string", data:[{id, bsbId, sn, btName, userId, status, createTime, updateTime}]}
-   */
-  async getBoundBluetoothDevices() {
-    try {
-      // TODO: 如需使用此接口，取消注释并调用实际接口
-      // const result = await app.apiRequest('/pro/bindSnBt/listByUserId', 'GET', {});
-      // console.log('[蓝牙激活] 查询已绑定蓝牙设备结果:', result);
-      // return result;
-      
-      // 临时返回空数组
-      return { code: 200, data: [] };
-    } catch (error) {
-      console.error('[蓝牙激活] 查询已绑定蓝牙设备失败:', error);
-      return { code: 500, data: [] };
     }
   },
 
