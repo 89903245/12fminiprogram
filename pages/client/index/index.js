@@ -6,20 +6,15 @@ const { FAULT_CODES } = require("../../../utils/faultCodes");
 let overTimeCount = 0;
 Page({
   data: {
+    //basic user information
     userInfo: '',
     hasUserInfo: '',
-    token: null,
-    clientid: null,
-    userLocation: null, // 用户位置信息
-    myProducts: [], // 产品用户：已激活产品列表
-    session_key: '', //微信登陆凭证
-    deviceData: null,
-    lastUpdateTime: '',
-    openid: '', //用户唯一标识
+
     showDropdown: false, // 下拉菜单显示状态
     showDeviceModal: false, // 设备选择弹窗显示状态
 
     // Remote Control Data (Moved from remote.js)
+    myProducts: [], // 产品用户：已激活产品列表
     deviceList: [],
     selectedDeviceIndex: -1,
     selectedDevice: null,
@@ -87,16 +82,15 @@ Page({
     showSwingDropdown: false, // 摆风选择下拉菜单
     showFunctionDropdown: false, // 功能选择下拉菜单
 
-
-    //错误信息
-    errMsg: '',
-
     // 故障警告
     showFaultAlert: false, // 是否显示故障警告
     currentFaultInfo: null, // 当前故障信息
 
     isQuickSearch: false, // 快速搜索标志位
+    scaleFactor: 1.0,     // 默认缩放比例
+    containerHeight: '100vh' // 动态容器高度
   },
+  //page 生命周期
   onLoad() {
     //关闭加载弹窗
     console.log('加载页面onLoad')
@@ -109,34 +103,12 @@ Page({
     this._cmdQueue = [];
     this._isProcessingQueue = false;
     this._refreshMode = 'STOPPED';
+    this._statusFailCount = 0; // 初始化连续失败计数器
+
+    // --- 界面自适应缩放逻辑 ---
+    this.initUIScale();
+
     console.log('加载页面onLoad完毕')
-  },
-
-  // 锁定某个属性，防止自动刷新在短时间内覆盖 UI
-  lockProperty(prop) {
-    if (!this._propLocks) this._propLocks = {};
-    this._propLocks[prop] = Date.now();
-    console.log(`[Lock] 锁定属性: ${prop}`);
-  },
-
-  // 检查属性是否处于锁定状态 (2.5秒内)
-  isPropertyLocked(prop) {
-    if (!this._propLocks) return false;
-    const lockTime = this._propLocks[prop];
-    if (!lockTime) return false;
-    const isLocked = (Date.now() - lockTime) < 2500;
-    if (!isLocked) {
-      delete this._propLocks[prop]; // 过期自动清除
-    }
-    return isLocked;
-  },
-
-  //下拉刷新事件
-  onPullDownRefresh: function () {
-    this.onShow();
-    wx.showToast({
-      title: '刷新成功',
-    })
   },
 
   onShow() {
@@ -164,6 +136,61 @@ Page({
     wx.stopPullDownRefresh();
   },
 
+  onHide() {
+    this.isPageActive = false;
+    this.stopAllPolling();
+    console.log('onHide()事件触发，已清除所有定时器');
+  },
+
+  onUnload() {
+    this.isPageActive = false;
+    this.stopAllPolling();
+    console.log('onUnload()事件触发，已清除所有定时器和连接');
+  },
+
+  // 计算界面缩放比例
+  initUIScale() {
+    try {
+      const sysInfo = wx.getSystemInfoSync();
+      const screenHeight = sysInfo.screenHeight;
+      const windowHeight = sysInfo.windowHeight;
+
+      // 以标配屏幕高度 (如 iPhone 6/7/8 的 667px) 为基准
+      // 如果屏幕高度较小 (如 iPhone SE 或某些安卓机型)，则等比例缩小 UI
+      let scaleFactor = 1.0;
+
+      // 这里的 700 是一个参考高度值，如果可用高度小于这个值，则开始缩放
+      // 特别是考虑到有 TabBar 的情况，可用 windowHeight 更准确
+      if (windowHeight < 620) {
+        scaleFactor = windowHeight / 640;
+      }
+
+      // 限制最小缩放比例，防止太小无法看清
+      if (scaleFactor < 0.85) scaleFactor = 0.85;
+
+      console.log(`[UI Scale] WindowHeight: ${windowHeight}, ScaleFactor: ${scaleFactor}`);
+
+      this.setData({
+        scaleFactor: scaleFactor,
+        // 同时计算一个偏移量，用于修正由于 scale 导致的底部空白
+        containerHeight: (100 / scaleFactor) + 'vh'
+      });
+    } catch (e) {
+      console.error('计算缩放比例失败', e);
+      this.setData({ scaleFactor: 1.0 });
+    }
+  },
+
+
+
+  //下拉刷新事件
+  onPullDownRefresh: function () {
+    this.onShow();
+    wx.showToast({
+      title: '刷新成功',
+    })
+  },
+
   /**
    * 入口提示动画：短时间展开所有菜单后收回
    */
@@ -189,18 +216,139 @@ Page({
     }, 500);
   },
 
-  onHide() {
-    this.isPageActive = false;
-    this.stopAllPolling();
-    console.log('onHide()事件触发，已清除所有定时器');
+    // 跳转登录
+  onGoLogin() {
+    wx.navigateTo({ url: '/pages/login/login' });
   },
 
-  onUnload() {
-    this.isPageActive = false;
-    this.stopAllPolling();
-    console.log('onUnload()事件触发，已清除所有定时器和连接');
+    // 辅助函数：检查电源状态
+  checkPower() {
+    if (this.data.deviceStatus.ps !== 1) {
+      wx.showToast({ title: '请先开机', icon: 'error' });
+      return false;
+    }
+    return true;
   },
 
+  // 辅助函数：显示控制反馈
+  showControlToast(title) {
+    wx.showToast({
+      title: title,
+      icon: 'none',
+      duration: 1000
+    });
+  },
+
+  // 检查故障状态
+  checkFaultStatus(newStatus) {
+    const errCode = parseInt(newStatus.err) || 0;
+
+    if (errCode > 0) {
+      // 有故障，获取故障信息
+      const faultInfo = FAULT_CODES[errCode];
+
+      if (faultInfo) {
+        console.log(`[Fault] 检测到故障 E${errCode}:`, faultInfo.title);
+        this.setData({
+          showFaultAlert: true,
+          currentFaultInfo: {
+            ...faultInfo,
+            errCode: errCode
+          }
+        });
+
+        // 震动提醒
+        wx.vibrateLong();
+      } else {
+        // 未知故障代码
+        console.warn(`[Fault] 未知故障代码: E${errCode}`);
+        this.setData({
+          showFaultAlert: true,
+          currentFaultInfo: {
+            code: `E${errCode}`,
+            title: '未知故障',
+            cause: '设备报告了一个未知的故障代码',
+            solutions: ['请联系售后服务', '查看设备使用手册'],
+            errCode: errCode
+          }
+        });
+      }
+    } else {
+      // 无故障，关闭警告
+      if (this.data.showFaultAlert) {
+        console.log('[Fault] 故障已清除');
+        this.setData({
+          showFaultAlert: false,
+          currentFaultInfo: null
+        });
+      }
+    }
+  },
+
+  // 关闭故障警告
+  closeFaultAlert() {
+    this.setData({
+      showFaultAlert: false
+    });
+  },
+
+  // 跳转到维修手册
+  goToManual() {
+    wx.navigateTo({
+      url: '/pages/manual/manual'
+    });
+  },
+
+    //时间数据格式化
+  formatTime(time) {
+    if (!time) return '';
+    const date = new Date(time);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  },
+    // 切换下拉菜单显示状态
+  toggleDropdown() {
+
+    this.setData({
+      showDropdown: !this.data.showDropdown,
+      showDeviceModal: false, // 互斥显示
+      showAddDeviceDropdown: false,
+      showModeDropdown: false,
+      showSwingDropdown: false,
+      showFunctionDropdown: false
+    });
+  },
+
+  // 切换添加设备下拉菜单
+  toggleAddDeviceDropdown() {
+
+    this.setData({
+      showAddDeviceDropdown: !this.data.showAddDeviceDropdown,
+      showDropdown: false,
+      showDeviceModal: false,
+      showModeDropdown: false,
+      showSwingDropdown: false,
+      showFunctionDropdown: false
+    });
+  },
+
+  // 关闭所有下拉菜单 (点击外部时触发)
+  closeAllDropdowns() {
+    // 
+    // 检查是否有任意菜单开启
+    if (this.data.showDropdown || this.data.showDeviceModal || this.data.showAddDeviceDropdown ||
+      this.data.showModeDropdown || this.data.showSwingDropdown || this.data.showFunctionDropdown) {
+      this.setData({
+        showDropdown: false,
+        showDeviceModal: false,
+        showAddDeviceDropdown: false,
+        showModeDropdown: false,
+        showSwingDropdown: false,
+        showFunctionDropdown: false
+      });
+    }
+  },
+
+  //进入页面用户状态准备
   //缓存登陆信息检查
   UserInfoStorageCheck() {
     console.log('加载页面')
@@ -214,11 +362,6 @@ Page({
     } else {
       console.log('用户未登录')
     }
-  },
-
-  // 跳转登录
-  onGoLogin() {
-    wx.navigateTo({ url: '/pages/login/login' });
   },
 
   // 加载用户专属数据
@@ -314,68 +457,7 @@ Page({
 
   },
 
-  // 头像加载错误处理
-  onAvatarError(e) {
-    console.log('头像加载失败，使用默认头像', e);
-    this.setData({
-      'userInfo.avatarUrl': ''
-    });
-  },
-
-  //时间数据格式化
-  formatTime(time) {
-    if (!time) return '';
-    const date = new Date(time);
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-  },
-
-  // 切换下拉菜单显示状态
-  toggleDropdown() {
-
-    this.setData({
-      showDropdown: !this.data.showDropdown,
-      showDeviceModal: false, // 互斥显示
-      showAddDeviceDropdown: false,
-      showModeDropdown: false,
-      showSwingDropdown: false,
-      showFunctionDropdown: false
-    });
-  },
-
-  // 切换添加设备下拉菜单
-  toggleAddDeviceDropdown() {
-
-    this.setData({
-      showAddDeviceDropdown: !this.data.showAddDeviceDropdown,
-      showDropdown: false,
-      showDeviceModal: false,
-      showModeDropdown: false,
-      showSwingDropdown: false,
-      showFunctionDropdown: false
-    });
-  },
-
-  // 关闭所有下拉菜单 (点击外部时触发)
-  closeAllDropdowns() {
-    // 
-    // 检查是否有任意菜单开启
-    if (this.data.showDropdown || this.data.showDeviceModal || this.data.showAddDeviceDropdown ||
-      this.data.showModeDropdown || this.data.showSwingDropdown || this.data.showFunctionDropdown) {
-      this.setData({
-        showDropdown: false,
-        showDeviceModal: false,
-        showAddDeviceDropdown: false,
-        showModeDropdown: false,
-        showSwingDropdown: false,
-        showFunctionDropdown: false
-      });
-    }
-  },
-
-  // 空操作，仅用于阻止冒泡
-  noOp() { },
-
-  //产品激活事件
+  //4g连接
   onActivateProduct() {
     this.setData({
       showAddDeviceDropdown: false
@@ -399,7 +481,7 @@ Page({
     wx.navigateTo({ url: '/pages/client/activate/activate' });
   },
 
-  //开启蓝牙搜索
+  //蓝牙连接
   blueToothfunc() {
     wx.vibrateShort({ type: 'light' });
     this.setData({
@@ -597,7 +679,7 @@ Page({
   },
 
   //定时
-  async timerTest() {
+  async setTimer() {
     wx.vibrateShort({ type: 'light' });
 
     // Check if device is powered on
@@ -645,11 +727,13 @@ Page({
 
   },
 
+  //关闭定时对话框
   closeTimerModal() {
 
     this.setData({ showTimerModal: false });
   },
 
+  //确认定时器
   async confirmTimer(minutesOverride) {
 
     // Use override if provided (e.g., 0 for cancel), otherwise use selected minutes
@@ -713,6 +797,7 @@ Page({
     wx.showToast({ title: toastTitle, icon: 'none' });
   },
 
+  //格式化定时信息
   formatTimer(mins) {
     if (mins <= 0) return '0 分钟';
     const h = Math.floor(mins / 60);
@@ -755,14 +840,12 @@ Page({
       console.log('检查选中设备状态：', device)
       if (!device) {
         console.log('设备列表无设备')
-        this.clearAllTimers();
         return;
       }
       if (device.connectionType === 'bluetooth') {
         console.log('连接蓝牙设备：', device)
         if (this.data.isBluetoothConnected) {
           // this.getDeviceStatusByBluetooth();
-          this.clearAllTimers();
         } else {
           console.log('蓝牙未连接，跳过状态查询')
         }
@@ -772,6 +855,14 @@ Page({
         const res = await deviceApi.getDevicePropertyDetail(sn);
         if (!this.handleApiResult(res)) return;
         if (res.code === 200) {
+          // 二次检查版本号：防止在 API 请求期间产生的新指令被旧数据覆盖
+          const postRequestVersion = this._dataVersion || 0;
+          if (expectedVersion !== undefined && expectedVersion !== postRequestVersion) {
+            console.log(`[System] GET响应丢弃 (响应回传时 v${postRequestVersion} > 发起时 v${expectedVersion})`);
+            return;
+          }
+
+          this._statusFailCount = 0; // 成功则重置失败计数
           overTimeCount = 0;
           const props = res.data.properties;
           const signal = res.data.csq;
@@ -808,33 +899,26 @@ Page({
           console.log("本地保存设备状态:", this.data.deviceStatus)
         }
         else if (res.code === 500) {
-          if (res.msg === '获取属性失败:设备不在线') {
-            wx.showToast({
-              title: '设备不在线',
-              icon: 'error'
-            })
-            this.setData({
-              deviceStatus: this.data.offlineDeviceStatus
-            })
-            // 设备不在线，停止所有轮询
-            this.stopAllPolling();
-            this.setData({
-              showRefreshNotify: true
-            })
-          }
-          else if (res.msg && res.msg.includes('设备响应超时')) {
-            wx.showToast({
-              title: '设备连接超时，已停止刷新',
-              icon: 'error',
-              mask: 'true'
-            }, 2 * 1000);
-            // 超时也停止轮询
-            this.stopAllPolling();
-            this.setData({
-              showRefreshNotify: true
-            });
-          }
+          this._statusFailCount = (this._statusFailCount || 0) + 1;
+          console.warn(`[System] GET请求失败 (${this._statusFailCount}/3): ${res.msg}`);
 
+          // 只有连续失败3次才彻底停止并提示
+          if (this._statusFailCount >= 3) {
+            if (res.msg === '获取属性失败:设备不在线') {
+              wx.showToast({ title: '设备已离线', icon: 'error' });
+              this.setData({ deviceStatus: this.data.offlineDeviceStatus });
+            } else {
+              wx.showToast({ title: '连接不稳定，已停止刷新', icon: 'none' });
+            }
+
+            this.stopAllPolling();
+            this.setData({ showRefreshNotify: true });
+          } else {
+            // 失败次数未达上限，静默处理，等待下一个轮询周期重试
+            console.log('[System] 偶发性错误，尝试在下个周期自动修复...');
+            // 如果是 FINAL_GET 失败了，确保依然能恢复 IDLE 轮询
+            if (force) { this.startIdlePolling(); }
+          }
         }
       }
       console.log('加载当前选中设备：', device)
@@ -847,7 +931,6 @@ Page({
   },
 
   // --- 双模式智能轮询核心系统 ---
-
   // 初始化轮询状态
   initPolling() {
     if (this._dataVersion === undefined) this._dataVersion = 0;
@@ -920,8 +1003,6 @@ Page({
     }, 5 * 60 * 1000);
   },
 
-
-
   // 统一任务队列入队
   _enqueueTask(task) {
     if (!this._cmdQueue) this._cmdQueue = [];
@@ -942,40 +1023,46 @@ Page({
       }
       return;
     }
+
     this._isProcessingQueue = true;
     const task = this._cmdQueue.shift();
 
     try {
       if (task.type === 'SET') {
-        console.log(`[Queue] 执行SET: ${task.action}`);
+        console.log(`[Queue] 执行SET: ${task.action},${task.value}`);
         await this.sendControlCommand(task.action, task.value);
-        // SET失败不重试，直接执行下一条
-      }
-      else if (task.type === 'IDLE_GET' || task.type === 'FINAL_GET') {
-        // 执行GET (携带发起时的版本号)
-        // 注意：IDLE_GET虽然是3s一次，但如果在队列等待期间来了SET，_dataVersion会变，
-        // loadDeviceStatus内部会拦截，从而实现"若任何GET执行期间收到新SET则立即中断"的效果
-        await this.loadDeviceStatus(false, this._dataVersion);
-
-        if (task.type === 'FINAL_GET') {
-          // 最终验证完成后，且没有被新的SET打断（版本号一致），则恢复空闲轮询
-          // 实际上 bufferCommand 会清除timer，所以这里再次检查并启动是安全的
-          console.log('[System] 最终验证完成，恢复空闲轮询');
-          if (this.data.deviceStatus.online) {
-            this.startIdlePolling();
-          }
+      } else if (task.type === 'IDLE_GET' || task.type === 'FINAL_GET') {
+        // --- 核心优化：指令插队拦截 ---
+        // 如果当前是 GET 任务，但队列中出现了新的 SET 任务，则立即放弃本次 GET，优先处理 SET
+        const hasPendingSet = this._cmdQueue.some(t => t.type === 'SET');
+        if (hasPendingSet) {
+          console.warn(`[Queue] 检测到待处理SET指令，跳过本次${task.type}以保障响应速度`);
+          return;
         }
+
+        console.log(`[Queue] 执行${task.type} (并行模式)，当前版本: v${this._dataVersion}`);
+        const isFinal = task.type === 'FINAL_GET';
+
+        // --- 核心优化：非阻塞执行 ---
+        // 关键点：不再 await 这个 GET 请求，允许它在后台慢慢等待网络返回。
+        // 这样即便 GET 超时卡住 60s，下方的 finally 也会立即触发 setTimeout 执行队列里的下一个 SET 系列。
+        this.loadDeviceStatus(isFinal, this._dataVersion).then(() => {
+          if (isFinal) console.log('[System] 1.5s 最终验证后台同步完成');
+        });
       }
     } catch (e) {
       console.error('[Queue] 执行异常:', e);
     } finally {
-      // 递归处理下一个
-      this._processNextInQueue();
+      // 断开栈，立即寻找下一个任务
+      setTimeout(() => {
+        this._processNextInQueue();
+      }, 0);
     }
   },
 
   // --- UI 控制处理器 ---
 
+  //开关机
   async togglePower() {
     wx.vibrateShort({ type: 'light' });
     const device = this.data.selectedDevice;
@@ -992,43 +1079,75 @@ Page({
     this.bufferCommand('setPower', nextPs);
   },
 
+  //风速+
   increaseWindSpeed(isLongPress = false) {
     if (!this.checkPower()) return;
     if (!isLongPress) wx.vibrateShort({ type: 'medium' });
     let speed = this.data.deviceStatus.fs || 1;
     if (speed < 5) {
-      this.setData({ 'deviceStatus.fs': ++speed });
+      speed++;
+      this.data.deviceStatus.fs = speed; // 同步更新以便连续点击读到新值
+      this.setData({ 'deviceStatus.fs': speed });
+      this.showWindSpeedToast(speed);
       this.bufferCommand('setWindSpeed', speed);
+    } else {
+      if (!isLongPress) this.showControlToast('风速已到最大值');
     }
   },
 
+  //风速-
   decreaseWindSpeed(isLongPress = false) {
     if (!this.checkPower()) return;
     if (!isLongPress) wx.vibrateShort({ type: 'medium' });
     let speed = this.data.deviceStatus.fs || 1;
     if (speed > 1) {
-      this.setData({ 'deviceStatus.fs': --speed });
+      speed--;
+      this.data.deviceStatus.fs = speed; // 同步更新以便连续点击读到新值
+      this.setData({ 'deviceStatus.fs': speed });
+      this.showWindSpeedToast(speed);
       this.bufferCommand('setWindSpeed', speed);
+    } else {
+      if (!isLongPress) this.showControlToast('风速已到最小值');
     }
   },
 
+  // 显示风速提示
+  showWindSpeedToast(speed) {
+    wx.showToast({
+      title: `风速 ${speed} 档`,
+      icon: 'none',
+      duration: 500, // Short duration
+      mask: false
+    });
+  },
+
+  //温度+
   increaseTemperature(isLongPress = false) {
     if (!this.checkPower()) return;
     if (!isLongPress) wx.vibrateShort({ type: 'medium' });
     let temp = Math.floor((this.data.deviceStatus.temp || 250) / 10);
     if (temp < 32) {
-      this.setData({ 'deviceStatus.temp': (++temp) * 10 });
+      temp++;
+      this.data.deviceStatus.temp = temp * 10; // 同步更新
+      this.setData({ 'deviceStatus.temp': temp * 10 });
       this.bufferCommand('setTemperature', temp);
+    } else {
+      if (!isLongPress) this.showControlToast('温度已到最大值');
     }
   },
 
+  //温度-
   decreaseTemperature(isLongPress = false) {
     if (!this.checkPower()) return;
     if (!isLongPress) wx.vibrateShort({ type: 'medium' });
     let temp = Math.floor((this.data.deviceStatus.temp || 250) / 10);
     if (temp > 5) {
-      this.setData({ 'deviceStatus.temp': (--temp) * 10 });
+      temp--;
+      this.data.deviceStatus.temp = temp * 10; // 同步更新
+      this.setData({ 'deviceStatus.temp': temp * 10 });
       this.bufferCommand('setTemperature', temp);
+    } else {
+      if (!isLongPress) this.showControlToast('温度已到最小值');
     }
   },
 
@@ -1037,92 +1156,9 @@ Page({
     const action = e.currentTarget.dataset.action;
     if (!this[action]) return;
 
-  },
-
-  // 开启自动刷新
-  startAutoRefresh() {
-    this.resetInactivityTimer();
-  },
-
-  // 固定时间停止刷新
-  autoStopRefresh() {
-    this.setRefreshMode('STOPPED');
-  },
-
-  // 清除所有定时器 (用于生命周期注销)
-  clearAllTimers() {
-    this._refreshMode = 'STOPPED';
-    if (this._queryProducerId) clearInterval(this._queryProducerId);
-    if (this.resumeTimer) clearTimeout(this.resumeTimer);
+    // 清除上一次可能的残留定时器（防止响应重叠）
     if (this._longPressDelay) clearTimeout(this._longPressDelay);
     if (this._longPressTimer) clearInterval(this._longPressTimer);
-    if (this._toStopTimer) clearTimeout(this._toStopTimer);
-    this._cmdQueue = [];
-    this._isProcessingQueue = false;
-    console.log('[Timer] 所有生产者和定时器已清理');
-  },
-
-  // 开关机
-  async togglePower() {
-    wx.vibrateShort({ type: 'light' });
-    const device = this.data.selectedDevice;
-    const status = this.data.deviceStatus;
-
-    if (!device || !status.online) {
-      wx.showToast({ title: '设备不在线', icon: 'error' });
-      return;
-    }
-
-    const nextPs = status.ps === 1 ? 0 : 1;
-    this.setData({ 'deviceStatus.ps': nextPs });
-    wx.showToast({ title: nextPs ? '正在开机...' : '正在关机...', icon: 'loading' });
-    this.bufferCommand('setPower', nextPs);
-  },
-
-  increaseWindSpeed(isLongPress = false) {
-    if (!this.checkPower()) return;
-    if (!isLongPress) wx.vibrateShort({ type: 'medium' });
-    let speed = this.data.deviceStatus.fs || 1;
-    if (speed < 5) {
-      this.setData({ 'deviceStatus.fs': ++speed });
-      this.bufferCommand('setWindSpeed', speed);
-    }
-  },
-
-  decreaseWindSpeed(isLongPress = false) {
-    if (!this.checkPower()) return;
-    if (!isLongPress) wx.vibrateShort({ type: 'medium' });
-    let speed = this.data.deviceStatus.fs || 1;
-    if (speed > 1) {
-      this.setData({ 'deviceStatus.fs': --speed });
-      this.bufferCommand('setWindSpeed', speed);
-    }
-  },
-
-  increaseTemperature(isLongPress = false) {
-    if (!this.checkPower()) return;
-    if (!isLongPress) wx.vibrateShort({ type: 'medium' });
-    let temp = Math.floor((this.data.deviceStatus.temp || 250) / 10);
-    if (temp < 32) {
-      this.setData({ 'deviceStatus.temp': (++temp) * 10 });
-      this.bufferCommand('setTemperature', temp);
-    }
-  },
-
-  decreaseTemperature(isLongPress = false) {
-    if (!this.checkPower()) return;
-    if (!isLongPress) wx.vibrateShort({ type: 'medium' });
-    let temp = Math.floor((this.data.deviceStatus.temp || 250) / 10);
-    if (temp > 5) {
-      this.setData({ 'deviceStatus.temp': (--temp) * 10 });
-      this.bufferCommand('setTemperature', temp);
-    }
-  },
-
-  // 长按控制
-  onControlStart(e) {
-    const action = e.currentTarget.dataset.action;
-    if (!this[action]) return;
 
     this.isLongPressing = true;
     this[action](false);
@@ -1171,19 +1207,20 @@ Page({
     });
   },
 
-  // 模式与摆风切换
+  // 模式选择
   selectMode(e) {
     const mode = parseInt(e.currentTarget.dataset.mode, 10);
     if (isNaN(mode) || !this.checkPower()) return;
 
     wx.vibrateShort({ type: 'light' });
+    this.data.deviceStatus.fm = mode; // 同步更新本地副本
     this.setData({ 'deviceStatus.fm': mode, showModeDropdown: false });
 
     const modeName = { 0: '通风', 1: '睡眠', 2: '制冷', 3: '强劲', 4: '自动', 5: '制热' }[mode] || '自动';
     this.showControlToast(`${modeName}模式`);
     this.bufferCommand('setMode', mode);
   },
-
+  //摆风选择
   selectSwing(e) {
     const type = e.currentTarget.dataset.type;
     if (!this.checkPower()) return;
@@ -1201,7 +1238,7 @@ Page({
       this.bufferCommand('setSwingLeftRight', next);
     }
   },
-
+  //功能选择
   selectFunction(e) {
     const func = e.currentTarget.dataset.func;
     const s = this.data.deviceStatus;
@@ -1209,15 +1246,38 @@ Page({
 
     wx.vibrateShort({ type: 'light' });
     if (func === 'off') {
+      this.data.deviceStatus.light = 0;
+      this.data.deviceStatus.fl = 0;
+      this.data.deviceStatus.fu = 0;
       this.setData({ 'deviceStatus.light': 0, 'deviceStatus.fl': 0, 'deviceStatus.fu': 0 });
       this.showControlToast('关闭所有额外功能');
     } else {
       const val = s[func] === 1 ? 0 : 1;
+      this.data.deviceStatus[func] = val; // 同步更新本地副本
       this.setData({ [`deviceStatus.${func}`]: val });
       const names = { 'light': '照明', 'fl': '氛围灯', 'fu': '负离子' };
       this.showControlToast((names[func] || '功能') + (val ? '开启' : '关闭'));
     }
     this.bufferCommand('setLighting', true);
+  },
+
+  // 锁定某个属性，防止自动刷新在短时间内覆盖 UI
+  lockProperty(prop) {
+    if (!this._propLocks) this._propLocks = {};
+    this._propLocks[prop] = Date.now();
+    console.log(`[Lock] 锁定属性: ${prop}`);
+  },
+
+  // 检查属性是否处于锁定状态 (3.5秒内)
+  isPropertyLocked(prop) {
+    if (!this._propLocks) return false;
+    const lockTime = this._propLocks[prop];
+    if (!lockTime) return false;
+    const isLocked = (Date.now() - lockTime) < 3500;
+    if (!isLocked) {
+      delete this._propLocks[prop]; // 过期自动清除
+    }
+    return isLocked;
   },
 
   // 中断逻辑：收到SET指令
@@ -1228,7 +1288,13 @@ Page({
     // 1. 版本号自增 (核心：任何正在进行的GET请求回来后对比版本号，不一致则丢弃)
     this._dataVersion = (this._dataVersion || 0) + 1;
 
-    // 2. 立即停止空闲轮询
+    // 2. 立即停止空闲轮询并尝试清除挂起提示（自动唤醒）
+    if (this.data.showRefreshNotify) {
+      console.log('[System] 监测到用户操作，正在自动唤醒通讯链路...');
+      this.setData({ showRefreshNotify: false });
+      this._statusFailCount = 0; // 重置错误计数
+    }
+
     if (this._pollTimer) {
       clearInterval(this._pollTimer);
       this._pollTimer = null;
@@ -1245,38 +1311,43 @@ Page({
     };
     if (actionToProp[action]) actionToProp[action].forEach(p => this.lockProperty(p));
 
-    // 5. 指令发送消抖 (针对温度等连续操作)
-    const debounceActions = ['setTemperature'];
+    // 5. 指令发送消抖 (针对温度、风速、摆风、灯光等连续操作)
+    const debounceActions = ['setTemperature', 'setWindSpeed', 'setSwingUpDown', 'setSwingLeftRight', 'setLighting'];
     if (debounceActions.includes(action)) {
       if (!this._cmdDebounceTimers) this._cmdDebounceTimers = {};
 
-      // 清除旧计时器
-      if (this._cmdDebounceTimers[action]) {
-        clearTimeout(this._cmdDebounceTimers[action]);
+      // 核心策略：将温度和风速进行任务归并 (捆绑发送)
+      let debounceKey = action;
+      if (action === 'setTemperature' || action === 'setWindSpeed') {
+        debounceKey = 'setAirControl';
       }
 
-      // 设置新计时器 (500ms 后执行入队)
-      this._cmdDebounceTimers[action] = setTimeout(() => {
-        this._executeEnqueue(action, value);
-        delete this._cmdDebounceTimers[action];
-      }, 500);
+      // 清除旧计时器
+      if (this._cmdDebounceTimers[debounceKey]) {
+        clearTimeout(this._cmdDebounceTimers[debounceKey]);
+      }
 
-      console.log(`[Debounce] 指令已延迟: ${action} -> ${value}`);
+      // 设置新计时器 (250ms 后执行入队)
+      this._cmdDebounceTimers[debounceKey] = setTimeout(() => {
+        this._executeEnqueue(debounceKey, value);
+        delete this._cmdDebounceTimers[debounceKey];
+      }, 250);
+
+      console.log(`[Debounce] 指令已延迟并归并: ${debounceKey} (来自:${action}) -> ${value}`);
     } else {
       // 非消抖指令直接执行
       this._executeEnqueue(action, value);
     }
 
-    // 6. 开启/重置 3s 防抖计时器 -> 执行最终验证 -> 恢复轮询
+    // 6. 开启/重置 1.5s 防抖计时器 -> 执行最终验证 -> 恢复轮询
     this._debounceTimer = setTimeout(() => {
-      console.log('[System] SET序列结束且3s静默，执行最终验证 (FINAL_GET)');
+      console.log('[System] SET序列结束且1.5s静默，执行最终验证 (FINAL_GET)');
       this._enqueueTask({ type: 'FINAL_GET' });
-    }, 3000);
+    }, 1500);
   },
 
   // 内部方法：执行实际入队
   _executeEnqueue(action, value) {
-    this.lastCommandTime = Date.now();
     // 检查队列中是否已有相同action的SET指令，如果有则更新其value，否则添加
     const existingSetIndex = this._cmdQueue.findIndex(t => t.type === 'SET' && t.action === action);
     if (existingSetIndex > -1) {
@@ -1298,21 +1369,28 @@ Page({
     const device = this.data.selectedDevice;
     if (!device || !this.data.deviceStatus.online) return;
 
-    try {
-      let property = {};
-      const s = this.data.deviceStatus;
-      switch (action) {
-        case 'setPower': property.ps = value; break;
-        case 'setTemperature': property.temp = value * 10; break;
-        case 'setWindSpeed': property.fs = value; break;
-        case 'setMode': property.fm = value; break;
-        case 'setLighting': property.light = s.light; property.fl = s.fl; property.fu = s.fu; break;
-        case 'setSwingUpDown': property.sxbf = value; break;
-        case 'setSwingLeftRight': property.zybf = value; break;
-        case 'setTimer': property.timer = value; break;
-      }
+    // 更新最后指令执行时间，用于 loadDeviceStatus 的不更新期判断
+    this.lastCommandTime = Date.now();
+    let property = {};
+    const s = this.data.deviceStatus;
+    switch (action) {
+      case 'setPower': property.ps = value; break;
+      case 'setAirControl':
+        // 核心优化：同时下发温度和风速，实现属性打捆
+        property.temp = s.temp;
+        property.fs = s.fs;
+        break;
+      case 'setTemperature': property.temp = value * 10; break;
+      case 'setWindSpeed': property.fs = value; break;
+      case 'setMode': property.fm = value; break;
+      case 'setLighting': property.light = s.light; property.fl = s.fl; property.fu = s.fu; break;
+      case 'setSwingUpDown': property.sxbf = value; break;
+      case 'setSwingLeftRight': property.zybf = value; break;
+      case 'setTimer': property.timer = value; break;
+    }
 
-      // 根据当前设备连接类型发送指令
+    // 根据当前设备连接类型发送指令
+    try {
       if (device.connectionType === 'bluetooth') {
         if (this.data.isBluetoothConnected) {
           action === 'setTimer' ? this.sendBluetoothCommandTimer() : this.sendBluetoothCommand(s);
@@ -1329,83 +1407,7 @@ Page({
     }
   },
 
-  // 辅助函数：检查电源状态
-  checkPower() {
-    if (this.data.deviceStatus.ps !== 1) {
-      wx.showToast({ title: '请先开机', icon: 'error' });
-      return false;
-    }
-    return true;
-  },
 
-  // 辅助函数：显示控制反馈
-  showControlToast(title) {
-    wx.showToast({
-      title: title,
-      icon: 'none',
-      duration: 1000
-    });
-  },
-
-  // 检查故障状态
-  checkFaultStatus(newStatus) {
-    const errCode = parseInt(newStatus.err) || 0;
-
-    if (errCode > 0) {
-      // 有故障，获取故障信息
-      const faultInfo = FAULT_CODES[errCode];
-
-      if (faultInfo) {
-        console.log(`[Fault] 检测到故障 E${errCode}:`, faultInfo.title);
-        this.setData({
-          showFaultAlert: true,
-          currentFaultInfo: {
-            ...faultInfo,
-            errCode: errCode
-          }
-        });
-
-        // 震动提醒
-        wx.vibrateLong();
-      } else {
-        // 未知故障代码
-        console.warn(`[Fault] 未知故障代码: E${errCode}`);
-        this.setData({
-          showFaultAlert: true,
-          currentFaultInfo: {
-            code: `E${errCode}`,
-            title: '未知故障',
-            cause: '设备报告了一个未知的故障代码',
-            solutions: ['请联系售后服务', '查看设备使用手册'],
-            errCode: errCode
-          }
-        });
-      }
-    } else {
-      // 无故障，关闭警告
-      if (this.data.showFaultAlert) {
-        console.log('[Fault] 故障已清除');
-        this.setData({
-          showFaultAlert: false,
-          currentFaultInfo: null
-        });
-      }
-    }
-  },
-
-  // 关闭故障警告
-  closeFaultAlert() {
-    this.setData({
-      showFaultAlert: false
-    });
-  },
-
-  // 跳转到维修手册
-  goToManual() {
-    wx.navigateTo({
-      url: '/pages/manual/manual'
-    });
-  },
 
   // --- 蓝牙搜索与连接逻辑 ---
 

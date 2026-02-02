@@ -3,10 +3,12 @@
 .client-home {
   padding-top: 10rpx;
   background-color: #f5f5f5;
-  height: 100vh;
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* 刷新停止提示 */
@@ -601,6 +603,40 @@
 
 .display-row:last-child {
   margin-bottom: 0;
+}
+
+/* 状态图标行样式 (Status Icons Row Styles) */
+.status-icons-row {
+  justify-content: space-around !important;
+  padding: 12rpx 0 4rpx;
+  border-top: 1rpx solid rgba(24, 144, 255, 0.05);
+  margin-top: 8rpx;
+}
+
+.status-icon-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+}
+
+.status-icon-img {
+  width: 44rpx;
+  height: 44rpx;
+  transition: all 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+}
+
+/* 激活状态：变为绿色 (Active: Turn Green) */
+.status-icon-img.status-active {
+  /* 针对黑色图标的绿色滤镜 (roughly #52c41a) */
+  filter: invert(48%) sepia(79%) saturate(2476%) hue-rotate(86deg) brightness(118%) contrast(119%);
+  transform: scale(1.1);
+}
+
+/* 未激活状态：变为浅灰色 (Inactive: Light Grey) */
+.status-icon-img.status-inactive {
+  filter: grayscale(1) opacity(0.2);
+  transform: scale(0.9);
 }
 
 .display-item {
