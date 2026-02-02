@@ -1,0 +1,139 @@
+const deviceApi = require('../../../utils/deviceApi.js');
+
+Page({
+    data: {
+        sn: '',
+        imei: '',
+        isSubmitting: false,
+        canSubmit: false,
+        snError: '',
+        imeiError: ''
+    },
+
+    checkCanSubmit() {
+        const snRegex = /^\d{6}MO\d{14}$/;
+        const imeiRegex = /^\d{15}$/;
+        const sn = this.data.sn.trim();
+        const imei = this.data.imei.trim();
+
+        const isSnValid = !sn || snRegex.test(sn);
+        const isImeiValid = !imei || imeiRegex.test(imei);
+
+        this.setData({
+            snError: isSnValid ? '' : '格式错误: 6位数字+MO+14位数字',
+            imeiError: isImeiValid ? '' : '格式错误: 15位数字',
+            canSubmit: snRegex.test(sn) && imeiRegex.test(imei)
+        });
+    },
+
+    onSnInput(e) {
+        this.setData({ sn: e.detail.value }, () => {
+            this.checkCanSubmit();
+        });
+    },
+
+    onImeiInput(e) {
+        this.setData({ imei: e.detail.value }, () => {
+            this.checkCanSubmit();
+        });
+    },
+
+    onScanSn() {
+        this.scan('sn');
+    },
+
+    onScanImei() {
+        this.scan('imei');
+    },
+
+    scan(field) {
+        wx.scanCode({
+            success: (res) => {
+                this.setData({ [field]: res.result }, () => {
+                    this.checkCanSubmit();
+                });
+            },
+            fail: (err) => {
+                if (!err.errMsg.includes('cancel')) {
+                    wx.showToast({ title: '扫码失败', icon: 'none' });
+                }
+            }
+        });
+    },
+
+    async onConfirm() {
+        if (this.data.isSubmitting) return;
+        const sn = this.data.sn.trim();
+        const imei = this.data.imei.trim();
+
+        // SN 校验：6位数字 + MO + 14位数字
+        const snRegex = /^\d{6}MO\d{14}$/;
+        // IMEI 校验：15位数字
+        const imeiRegex = /^\d{15}$/;
+
+        if (!snRegex.test(sn)) {
+            wx.showToast({ title: 'SN码格式错误，应为6位数字+MO+14位数字', icon: 'none', duration: 3000 });
+            return;
+        }
+        if (!imeiRegex.test(imei)) {
+            wx.showToast({ title: 'IMEI码格式错误，应为15位数字', icon: 'none', duration: 3000 });
+            return;
+        }
+
+        this.setData({ isSubmitting: true });
+        wx.showLoading({ title: '正在绑定...' });
+
+        try {
+            // 1. 绑定接口
+            const bindRes = await deviceApi.bind4GDevice(sn, imei);
+            console.log('绑定结果:', bindRes);
+
+            // 这里的逻辑根据后端返回调整，通常 code 200 为成功
+            if (bindRes.code !== 200 && bindRes.code !== 0) {
+                throw new Error(bindRes.msg || '绑定失败');
+            }
+
+            wx.showLoading({ title: '正在激活...' });
+
+            // 2. 激活接口
+            const activateRes = await deviceApi.activateDevice(sn);
+            console.log('激活结果:', activateRes);
+
+            if (activateRes.code !== 200 && activateRes.code !== 0) {
+                throw new Error(activateRes.msg || '激活失败');
+            }
+
+            wx.hideLoading();
+            wx.showToast({
+                title: '操作成功',
+                icon: 'success',
+                duration: 2000
+            });
+
+            // 延迟跳转到主界面
+            setTimeout(() => {
+                this.goToMain();
+            }, 2000);
+
+        } catch (error) {
+            console.error('操作失败:', error);
+            wx.hideLoading();
+            wx.showToast({
+                title: error.message || '操作失败',
+                icon: 'none'
+            });
+        } finally {
+            this.setData({ isSubmitting: false });
+        }
+    },
+
+    onBack() {
+        this.goToMain();
+    },
+
+    goToMain() {
+        wx.reLaunch({
+            url: '/pages/client/index/index'
+        });
+    }
+})

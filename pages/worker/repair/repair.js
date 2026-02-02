@@ -9,6 +9,7 @@ Page({
       description: '',
       userPhone: '',
       licensePlate: '',
+      workerPhone: '', // 维修工手机号，从用户信息获取
       beforeImages: [],
       afterImages: []
     },
@@ -16,7 +17,15 @@ Page({
     // 状态
     canSubmit: false,
     isSubmitting: false,
-    location: null // 存储定位信息
+    location: null, // 存储定位信息
+
+    // 校验信息
+    validations: {
+      productCode: { isValid: true, msg: '' },
+      description: { isValid: true, msg: '' },
+      userPhone: { isValid: true, msg: '' },
+      licensePlate: { isValid: true, msg: '' }
+    }
   },
 
   onLoad() {
@@ -24,6 +33,16 @@ Page({
   },
 
   initPage() {
+    // 自动填充手机号逻辑
+    const userInfo = app.globalData.userInfo || wx.getStorageSync('userInfo');
+    const workerPhone = userInfo && (userInfo.userPhone || userInfo.phone || userInfo.phoneNumber);
+
+    if (workerPhone) {
+      this.setData({
+        'formData.workerPhone': workerPhone
+      });
+    }
+
     // 自动获取定位
     this.getCurrentLocation();
     this.checkCanSubmit();
@@ -55,23 +74,73 @@ Page({
 
   // 输入处理
   onProductCodeInput(e) {
-    this.setData({ 'formData.productCode': e.detail.value });
-    this.checkCanSubmit();
+    const val = e.detail.value;
+    this.setData({ 'formData.productCode': val });
+    this.validateField('productCode', val);
   },
 
   onDescriptionInput(e) {
-    this.setData({ 'formData.description': e.detail.value });
-    this.checkCanSubmit();
+    const val = e.detail.value;
+    this.setData({ 'formData.description': val });
+    this.validateField('description', val);
   },
 
   onUserPhoneInput(e) {
-    this.setData({ 'formData.userPhone': e.detail.value });
-    this.checkCanSubmit();
+    const val = e.detail.value;
+    this.setData({ 'formData.userPhone': val });
+    this.validateField('userPhone', val);
   },
 
   onLicensePlateInput(e) {
-    this.setData({ 'formData.licensePlate': e.detail.value });
-    this.checkCanSubmit();
+    const val = e.detail.value;
+    this.setData({ 'formData.licensePlate': val });
+    this.validateField('licensePlate', val);
+  },
+
+  // 单字段校验逻辑
+  validateField(field, value) {
+    let isValid = true;
+    let msg = '';
+    const phoneRegex = /^1[3-9]\d{9}$/;
+
+    switch (field) {
+      case 'productCode':
+        if (!value.trim()) {
+          isValid = false;
+          msg = '请输入产品序列号';
+        }
+        break;
+      case 'description':
+        if (!value.trim()) {
+          isValid = false;
+          msg = '请输入故障描述';
+        }
+        break;
+      case 'userPhone':
+        if (!value) {
+          isValid = false;
+          msg = '请输入用户手机号';
+        } else if (!phoneRegex.test(value)) {
+          isValid = false;
+          msg = '手机号格式错误';
+        }
+        break;
+      case 'licensePlate':
+        if (!value.trim()) {
+          isValid = false;
+          msg = '请输入车牌号码';
+        } else if (value.length < 7) {
+          isValid = false;
+          msg = '车牌号码格式不正确';
+        }
+        break;
+    }
+
+    this.setData({
+      [`validations.${field}`]: { isValid, msg }
+    }, () => {
+      this.checkCanSubmit();
+    });
   },
 
   // 扫码
@@ -79,8 +148,9 @@ Page({
     wx.scanCode({
       success: (res) => {
         console.log('扫码结果:', res);
-        this.setData({ 'formData.productCode': res.result });
-        this.checkCanSubmit();
+        const val = res.result;
+        this.setData({ 'formData.productCode': val });
+        this.validateField('productCode', val);
       },
       fail: (err) => {
         if (!err.errMsg.includes('cancel')) {
@@ -170,18 +240,20 @@ Page({
 
   // 验证表单
   checkCanSubmit() {
-    const { formData } = this.data;
-    const phoneRegex = /^1[3-9]\d{9}$/;
+    const { formData, validations } = this.data;
 
-    const isValid =
+    const hasRequiredValues =
       formData.productCode.trim() !== '' &&
       formData.description.trim() !== '' &&
-      phoneRegex.test(formData.userPhone) &&
-      formData.licensePlate.trim() !== '';
-    // formData.beforeImages.length > 0 &&
-    // formData.afterImages.length > 0;
+      formData.userPhone.trim() !== '' &&
+      formData.licensePlate.trim() !== '' &&
+      formData.beforeImages.length > 0 &&
+      formData.afterImages.length > 0;
 
-    this.setData({ canSubmit: isValid });
+    // 检查是否有失败的校验
+    const hasValidationErrors = Object.values(validations).some(v => !v.isValid);
+
+    this.setData({ canSubmit: hasRequiredValues && !hasValidationErrors });
   },
 
   // 提交表单
@@ -225,8 +297,11 @@ Page({
 
     try {
       // 1. 上传图片
-      const beforeImageIds = await this.uploadImages(this.data.formData.beforeImages);
-      const afterImageIds = await this.uploadImages(this.data.formData.afterImages);
+      const beforeImageRes = await this.uploadImages(this.data.formData.beforeImages);
+      const afterImageRes = await this.uploadImages(this.data.formData.afterImages);
+
+      const beforeImgsUrl = beforeImageRes.map(r => r.url);
+      const afterImgsUrl = afterImageRes.map(r => r.url);
 
       // 2. 准备提交数据
       const { location } = this.data;
@@ -235,8 +310,9 @@ Page({
         description: eventData.description || this.data.formData.description,
         driverPhone: eventData.driverPhone || this.data.formData.userPhone,
         licensePlate: eventData.licensePlate || this.data.formData.licensePlate,
-        beforeRepairPhotos: beforeImageIds,
-        afterRepairPhotos: afterImageIds,
+        customerPhone: this.data.formData.workerPhone, // 维修工手机号
+        beforeRepairPhotos: beforeImgsUrl.join(','),
+        afterRepairPhotos: afterImgsUrl.join(','),
         latitude: location ? location.latitude : null,
         longitude: location ? location.longitude : null,
         address: location ? location.address : ''

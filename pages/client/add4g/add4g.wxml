@@ -1,0 +1,81 @@
+<view class="container">
+  <!-- 头部 -->
+  <view class="header-section">
+    <view class="header-bg"></view>
+    <view class="header-content">
+      <view class="header-title">加装4G模块</view>
+      <view class="header-desc">请输入或扫描SN码与IMEI码以完成绑定</view>
+    </view>
+  </view>
+
+  <!-- 表单 -->
+  <view class="form-container">
+    <view class="form-card">
+      <view class="card-title">设备信息</view>
+      
+      <!-- SN 码 -->
+      <view class="form-group {{snError ? 'group-error' : ''}}">
+        <view class="form-label">
+          <text>SN 码</text>
+          <text class="required-mark">*</text>
+        </view>
+        <view class="code-input-wrap">
+          <input 
+            class="form-input code-input" 
+            type="text" 
+            placeholder="请扫描机器侧面的SN码" 
+            placeholder-class="input-placeholder"
+            value="{{sn}}" 
+            bindinput="onSnInput"
+          />
+          <button class="scan-btn" bindtap="onScanSn" hover-class="btn-hover">
+            <image class="scan-icon-img" src="/images/icons/scan.png" mode="aspectFit"></image>
+          </button>
+        </view>
+        <view class="error-msg" wx:if="{{snError}}">{{snError}}</view>
+      </view>
+
+      <!-- IMEI 码 -->
+      <view class="form-group {{imeiError ? 'group-error' : ''}}">
+        <view class="form-label">
+          <text>IMEI 码</text>
+          <text class="required-mark">*</text>
+        </view>
+        <view class="code-input-wrap">
+          <input 
+            class="form-input code-input" 
+            type="text" 
+            placeholder="请扫描4G模块上的IMEI码" 
+            placeholder-class="input-placeholder"
+            value="{{imei}}" 
+            bindinput="onImeiInput"
+          />
+          <button class="scan-btn" bindtap="onScanImei" hover-class="btn-hover">
+            <image class="scan-icon-img" src="/images/icons/scan.png" mode="aspectFit"></image>
+          </button>
+        </view>
+        <view class="error-msg" wx:if="{{imeiError}}">{{imeiError}}</view>
+      </view>
+    </view>
+
+    <!-- 提交按钮 -->
+    <view class="submit-area">
+      <button 
+        class="btn-submit" 
+        hover-class="btn-hover"
+        bindtap="onConfirm"
+        disabled="{{isSubmitting || !canSubmit}}"
+      >
+        {{isSubmitting ? '处理中...' : '确定绑定并激活'}}
+      </button>
+      
+      <!-- <button 
+        class="btn-cancel" 
+        hover-class="btn-hover"
+        bindtap="onBack"
+      >
+        返回主页
+      </button> -->
+    </view>
+  </view>
+</view>

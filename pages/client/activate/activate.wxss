@@ -257,6 +257,22 @@ page {
   margin-top: -2rpx;
 }
 
+/* 错误提示样式 */
+.group-error {
+  border-bottom-color: #F44336 !important;
+}
+
+.group-error .form-label text {
+  color: #F44336;
+}
+
+.error-msg {
+  font-size: 22rpx;
+  color: #F44336;
+  margin-top: 8rpx;
+  padding-left: 10rpx;
+}
+
 /* 提交区域 */
 .submit-area {
   margin-top: 40rpx;
@@ -302,5 +318,25 @@ page {
 .link {
   color: #1976D2;
   display: inline;
+}
+
+.btn-add4g {
+  background: #FFFFFF;
+  color: #1976D2;
+  font-size: 32rpx;
+  font-weight: 600;
+  height: 88rpx;
+  line-height: 88rpx;
+  border-radius: 44rpx;
+  border: 2rpx solid #1976D2;
+  margin-top: 30rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.05);
+}
+
+.btn-add4g::after {
+  border: none;
 }
 

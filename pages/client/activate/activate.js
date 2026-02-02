@@ -15,7 +15,8 @@ Page({
     // 状态
     canSubmit: false,
     isSubmitting: false,
-    location: null // 存储定位信息
+    location: null, // 存储定位信息
+    snError: ''
   },
 
   onLoad() {
@@ -190,17 +191,15 @@ Page({
   // 验证表单
   checkCanSubmit() {
     const { formData } = this.data;
-    const phoneRegex = /^1[3-9]\d{9}$/;
+    const snRegex = /^\d{6}MO\d{14}$/;
+    const sn = formData.productCode.trim();
 
-    const isValid =
-      formData.productCode.trim() !== ''
-    // formData.licensePlate.trim() !== '' &&
-    // phoneRegex.test(formData.userPhone) &&
-    // phoneRegex.test(formData.installerPhone)
-    // formData.processImages.length < 0 &&
-    // formData.finishImages.length < 0;
+    const isSnValid = !sn || snRegex.test(sn);
 
-    this.setData({ canSubmit: isValid });
+    this.setData({
+      snError: isSnValid ? '' : '格式错误: 6位数字+MO+14位数字',
+      canSubmit: snRegex.test(sn)
+    });
   },
 
   // 上传多张图片到云存储
@@ -223,6 +222,13 @@ Page({
   },
 
   async startSubmit() {
+    const snRegex = /^\d{6}MO\d{14}$/;
+    const sn = this.data.formData.productCode.trim();
+    if (!snRegex.test(sn)) {
+      wx.showToast({ title: 'SN码格式错误，应为6位数字+MO+14位数字', icon: 'none', duration: 3000 });
+      return;
+    }
+
     this.setData({ isSubmitting: true });
     wx.showLoading({ title: '正在激活...' });
 
@@ -258,5 +264,12 @@ Page({
     } finally {
       this.setData({ isSubmitting: false });
     }
+  },
+
+  // 跳转到加装4G模块界面
+  onAdd4GModule() {
+    wx.redirectTo({
+      url: '/pages/client/add4g/add4g'
+    });
   }
 })
