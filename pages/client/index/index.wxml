@@ -142,7 +142,7 @@
                   </view>
                   <view class="info-row">
                     <text class="info-label">连接方式：</text>
-                    <text class="info-value">{{item.connectionType}}</text>
+                    <text class="info-value">{{item.connectionType==='bluetooth'? '蓝牙连接':'4G'}}</text>
                   </view>
                 </view>
                 <!-- 4. 取消配对按钮 -->
