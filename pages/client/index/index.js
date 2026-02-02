@@ -6,15 +6,20 @@ const { FAULT_CODES } = require("../../../utils/faultCodes");
 let overTimeCount = 0;
 Page({
   data: {
-    //basic user information
     userInfo: '',
     hasUserInfo: '',
-
+    token: null,
+    clientid: null,
+    userLocation: null, // 用户位置信息
+    myProducts: [], // 产品用户：已激活产品列表
+    session_key: '', //微信登陆凭证
+    deviceData: null,
+    lastUpdateTime: '',
+    openid: '', //用户唯一标识
     showDropdown: false, // 下拉菜单显示状态
     showDeviceModal: false, // 设备选择弹窗显示状态
 
     // Remote Control Data (Moved from remote.js)
-    myProducts: [], // 产品用户：已激活产品列表
     deviceList: [],
     selectedDeviceIndex: -1,
     selectedDevice: null,
@@ -73,6 +78,7 @@ Page({
     isSearchingBluetooth: false,
     bluetoothDevices: [],
     bluetoothSearchTimer: 30,
+    boundBluetoothDeviceIds: [], // 用户已绑定的蓝牙设备MAC地址（deviceId）列表
     connectedDevice: null, // 当前连接的蓝牙设备
     isBluetoothConnected: false,
     serviceId: '', // 蓝牙服务ID
@@ -82,15 +88,16 @@ Page({
     showSwingDropdown: false, // 摆风选择下拉菜单
     showFunctionDropdown: false, // 功能选择下拉菜单
 
+
+    //错误信息
+    errMsg: '',
+
     // 故障警告
     showFaultAlert: false, // 是否显示故障警告
     currentFaultInfo: null, // 当前故障信息
 
     isQuickSearch: false, // 快速搜索标志位
-    scaleFactor: 1.0,     // 默认缩放比例
-    containerHeight: '100vh' // 动态容器高度
   },
-  //page 生命周期
   onLoad() {
     //关闭加载弹窗
     console.log('加载页面onLoad')
@@ -104,11 +111,34 @@ Page({
     this._isProcessingQueue = false;
     this._refreshMode = 'STOPPED';
     this._statusFailCount = 0; // 初始化连续失败计数器
-
-    // --- 界面自适应缩放逻辑 ---
-    this.initUIScale();
-
     console.log('加载页面onLoad完毕')
+  },
+
+  // 锁定某个属性，防止自动刷新在短时间内覆盖 UI
+  lockProperty(prop) {
+    if (!this._propLocks) this._propLocks = {};
+    this._propLocks[prop] = Date.now();
+    console.log(`[Lock] 锁定属性: ${prop}`);
+  },
+
+  // 检查属性是否处于锁定状态 (3.5秒内)
+  isPropertyLocked(prop) {
+    if (!this._propLocks) return false;
+    const lockTime = this._propLocks[prop];
+    if (!lockTime) return false;
+    const isLocked = (Date.now() - lockTime) < 3500;
+    if (!isLocked) {
+      delete this._propLocks[prop]; // 过期自动清除
+    }
+    return isLocked;
+  },
+
+  //下拉刷新事件
+  onPullDownRefresh: function () {
+    this.onShow();
+    wx.showToast({
+      title: '刷新成功',
+    })
   },
 
   onShow() {
@@ -136,61 +166,6 @@ Page({
     wx.stopPullDownRefresh();
   },
 
-  onHide() {
-    this.isPageActive = false;
-    this.stopAllPolling();
-    console.log('onHide()事件触发，已清除所有定时器');
-  },
-
-  onUnload() {
-    this.isPageActive = false;
-    this.stopAllPolling();
-    console.log('onUnload()事件触发，已清除所有定时器和连接');
-  },
-
-  // 计算界面缩放比例
-  initUIScale() {
-    try {
-      const sysInfo = wx.getSystemInfoSync();
-      const screenHeight = sysInfo.screenHeight;
-      const windowHeight = sysInfo.windowHeight;
-
-      // 以标配屏幕高度 (如 iPhone 6/7/8 的 667px) 为基准
-      // 如果屏幕高度较小 (如 iPhone SE 或某些安卓机型)，则等比例缩小 UI
-      let scaleFactor = 1.0;
-
-      // 这里的 700 是一个参考高度值，如果可用高度小于这个值，则开始缩放
-      // 特别是考虑到有 TabBar 的情况，可用 windowHeight 更准确
-      if (windowHeight < 620) {
-        scaleFactor = windowHeight / 640;
-      }
-
-      // 限制最小缩放比例，防止太小无法看清
-      if (scaleFactor < 0.85) scaleFactor = 0.85;
-
-      console.log(`[UI Scale] WindowHeight: ${windowHeight}, ScaleFactor: ${scaleFactor}`);
-
-      this.setData({
-        scaleFactor: scaleFactor,
-        // 同时计算一个偏移量，用于修正由于 scale 导致的底部空白
-        containerHeight: (100 / scaleFactor) + 'vh'
-      });
-    } catch (e) {
-      console.error('计算缩放比例失败', e);
-      this.setData({ scaleFactor: 1.0 });
-    }
-  },
-
-
-
-  //下拉刷新事件
-  onPullDownRefresh: function () {
-    this.onShow();
-    wx.showToast({
-      title: '刷新成功',
-    })
-  },
-
   /**
    * 入口提示动画：短时间展开所有菜单后收回
    */
@@ -216,139 +191,18 @@ Page({
     }, 500);
   },
 
-    // 跳转登录
-  onGoLogin() {
-    wx.navigateTo({ url: '/pages/login/login' });
+  onHide() {
+    this.isPageActive = false;
+    this.stopAllPolling();
+    console.log('onHide()事件触发，已清除所有定时器');
   },
 
-    // 辅助函数：检查电源状态
-  checkPower() {
-    if (this.data.deviceStatus.ps !== 1) {
-      wx.showToast({ title: '请先开机', icon: 'error' });
-      return false;
-    }
-    return true;
+  onUnload() {
+    this.isPageActive = false;
+    this.stopAllPolling();
+    console.log('onUnload()事件触发，已清除所有定时器和连接');
   },
 
-  // 辅助函数：显示控制反馈
-  showControlToast(title) {
-    wx.showToast({
-      title: title,
-      icon: 'none',
-      duration: 1000
-    });
-  },
-
-  // 检查故障状态
-  checkFaultStatus(newStatus) {
-    const errCode = parseInt(newStatus.err) || 0;
-
-    if (errCode > 0) {
-      // 有故障，获取故障信息
-      const faultInfo = FAULT_CODES[errCode];
-
-      if (faultInfo) {
-        console.log(`[Fault] 检测到故障 E${errCode}:`, faultInfo.title);
-        this.setData({
-          showFaultAlert: true,
-          currentFaultInfo: {
-            ...faultInfo,
-            errCode: errCode
-          }
-        });
-
-        // 震动提醒
-        wx.vibrateLong();
-      } else {
-        // 未知故障代码
-        console.warn(`[Fault] 未知故障代码: E${errCode}`);
-        this.setData({
-          showFaultAlert: true,
-          currentFaultInfo: {
-            code: `E${errCode}`,
-            title: '未知故障',
-            cause: '设备报告了一个未知的故障代码',
-            solutions: ['请联系售后服务', '查看设备使用手册'],
-            errCode: errCode
-          }
-        });
-      }
-    } else {
-      // 无故障，关闭警告
-      if (this.data.showFaultAlert) {
-        console.log('[Fault] 故障已清除');
-        this.setData({
-          showFaultAlert: false,
-          currentFaultInfo: null
-        });
-      }
-    }
-  },
-
-  // 关闭故障警告
-  closeFaultAlert() {
-    this.setData({
-      showFaultAlert: false
-    });
-  },
-
-  // 跳转到维修手册
-  goToManual() {
-    wx.navigateTo({
-      url: '/pages/manual/manual'
-    });
-  },
-
-    //时间数据格式化
-  formatTime(time) {
-    if (!time) return '';
-    const date = new Date(time);
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-  },
-    // 切换下拉菜单显示状态
-  toggleDropdown() {
-
-    this.setData({
-      showDropdown: !this.data.showDropdown,
-      showDeviceModal: false, // 互斥显示
-      showAddDeviceDropdown: false,
-      showModeDropdown: false,
-      showSwingDropdown: false,
-      showFunctionDropdown: false
-    });
-  },
-
-  // 切换添加设备下拉菜单
-  toggleAddDeviceDropdown() {
-
-    this.setData({
-      showAddDeviceDropdown: !this.data.showAddDeviceDropdown,
-      showDropdown: false,
-      showDeviceModal: false,
-      showModeDropdown: false,
-      showSwingDropdown: false,
-      showFunctionDropdown: false
-    });
-  },
-
-  // 关闭所有下拉菜单 (点击外部时触发)
-  closeAllDropdowns() {
-    // 
-    // 检查是否有任意菜单开启
-    if (this.data.showDropdown || this.data.showDeviceModal || this.data.showAddDeviceDropdown ||
-      this.data.showModeDropdown || this.data.showSwingDropdown || this.data.showFunctionDropdown) {
-      this.setData({
-        showDropdown: false,
-        showDeviceModal: false,
-        showAddDeviceDropdown: false,
-        showModeDropdown: false,
-        showSwingDropdown: false,
-        showFunctionDropdown: false
-      });
-    }
-  },
-
-  //进入页面用户状态准备
   //缓存登陆信息检查
   UserInfoStorageCheck() {
     console.log('加载页面')
@@ -364,6 +218,11 @@ Page({
     }
   },
 
+  // 跳转登录
+  onGoLogin() {
+    wx.navigateTo({ url: '/pages/login/login' });
+  },
+
   // 加载用户专属数据
   async loadUserData() {
     const userInfo = this.data.userInfo
@@ -373,11 +232,11 @@ Page({
       // 1. 加载云端已激活的4G/API产品
       const myProductsList = await this.formatActivateProduct()
 
-      // 2. 加载本地保存的蓝牙设备
-      const savedBTDevices = wx.getStorageSync('savedBTDevices') || [];
+      // 2. 从缓存加载已激活的蓝牙设备
+      const bluetoothDevicesList = this.formatBluetoothDevices()
 
       // 3. 合并列表 (4G设备在前，蓝牙设备在后)
-      const combinedList = [...myProductsList, ...savedBTDevices];
+      const combinedList = [...myProductsList, ...bluetoothDevicesList];
 
       this.setData({
         myProducts: myProductsList,
@@ -457,7 +316,80 @@ Page({
 
   },
 
-  //4g连接
+  // 从缓存加载用户已激活的蓝牙设备（4G设备仍从数据库查）
+  formatBluetoothDevices() {
+    try {
+      const savedBTDevices = wx.getStorageSync('savedBTDevices') || [];
+      console.log('[设备列表] 从缓存获取到的蓝牙设备:', savedBTDevices);
+      return savedBTDevices;
+    } catch (error) {
+      console.error('[设备列表] 获取蓝牙设备缓存时发生错误:', error);
+      return [];
+    }
+  },
+
+  // 头像加载错误处理
+  onAvatarError(e) {
+    console.log('头像加载失败，使用默认头像', e);
+    this.setData({
+      'userInfo.avatarUrl': ''
+    });
+  },
+
+  //时间数据格式化
+  formatTime(time) {
+    if (!time) return '';
+    const date = new Date(time);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  },
+
+  // 切换下拉菜单显示状态
+  toggleDropdown() {
+
+    this.setData({
+      showDropdown: !this.data.showDropdown,
+      showDeviceModal: false, // 互斥显示
+      showAddDeviceDropdown: false,
+      showModeDropdown: false,
+      showSwingDropdown: false,
+      showFunctionDropdown: false
+    });
+  },
+
+  // 切换添加设备下拉菜单
+  toggleAddDeviceDropdown() {
+
+    this.setData({
+      showAddDeviceDropdown: !this.data.showAddDeviceDropdown,
+      showDropdown: false,
+      showDeviceModal: false,
+      showModeDropdown: false,
+      showSwingDropdown: false,
+      showFunctionDropdown: false
+    });
+  },
+
+  // 关闭所有下拉菜单 (点击外部时触发)
+  closeAllDropdowns() {
+    // 
+    // 检查是否有任意菜单开启
+    if (this.data.showDropdown || this.data.showDeviceModal || this.data.showAddDeviceDropdown ||
+      this.data.showModeDropdown || this.data.showSwingDropdown || this.data.showFunctionDropdown) {
+      this.setData({
+        showDropdown: false,
+        showDeviceModal: false,
+        showAddDeviceDropdown: false,
+        showModeDropdown: false,
+        showSwingDropdown: false,
+        showFunctionDropdown: false
+      });
+    }
+  },
+
+  // 空操作，仅用于阻止冒泡
+  noOp() { },
+
+  //产品激活事件
   onActivateProduct() {
     this.setData({
       showAddDeviceDropdown: false
@@ -481,15 +413,15 @@ Page({
     wx.navigateTo({ url: '/pages/client/activate/activate' });
   },
 
-  //蓝牙连接
+  //开启蓝牙连接（仅搜索已绑定的蓝牙设备）
   blueToothfunc() {
     wx.vibrateShort({ type: 'light' });
     this.setData({
       showDropdown: false,
       showAddDeviceDropdown: false,
-      showBluetoothModal: true,
-      bluetoothDevices: []
+      showBluetoothModal: true
     });
+    // 开始搜索已绑定的蓝牙设备
     this.startBluetoothDiscovery();
   },
 
@@ -525,6 +457,36 @@ Page({
     if (device.connectionType === 'bluetooth') {
       this._executeBTConnect(device);
       return;
+    }
+
+    // 如果切换到4G设备，且当前是蓝牙连接状态，需要先断开蓝牙连接
+    if (this.data.isBluetoothConnected && this.data.connectedDevice) {
+      console.log('[设备切换] 从蓝牙切换到4G，断开蓝牙连接');
+      // 停止蓝牙数据监听
+      this.stopBluetoothDataListener();
+      // 断开蓝牙连接
+      wx.closeBLEConnection({
+        deviceId: this.data.connectedDevice.deviceId,
+        success: () => {
+          console.log('[设备切换] 蓝牙连接已断开');
+        },
+        fail: (err) => {
+          console.error('[设备切换] 断开蓝牙连接失败', err);
+        }
+      });
+      // 清空蓝牙连接状态
+      this.setData({
+        isBluetoothConnected: false,
+        connectedDevice: null,
+        serviceId: '',
+        characteristicId: '',
+        bluetoothDevice: ''
+      });
+      // 同步清除全局状态
+      app.globalData.isBluetoothConnected = false;
+      app.globalData.bleDeviceId = '';
+      app.globalData.bleServiceId = '';
+      app.globalData.bleWriteCharId = '';
     }
 
     this.setData({
@@ -679,7 +641,7 @@ Page({
   },
 
   //定时
-  async setTimer() {
+  async timerTest() {
     wx.vibrateShort({ type: 'light' });
 
     // Check if device is powered on
@@ -727,13 +689,11 @@ Page({
 
   },
 
-  //关闭定时对话框
   closeTimerModal() {
 
     this.setData({ showTimerModal: false });
   },
 
-  //确认定时器
   async confirmTimer(minutesOverride) {
 
     // Use override if provided (e.g., 0 for cancel), otherwise use selected minutes
@@ -797,7 +757,6 @@ Page({
     wx.showToast({ title: toastTitle, icon: 'none' });
   },
 
-  //格式化定时信息
   formatTimer(mins) {
     if (mins <= 0) return '0 分钟';
     const h = Math.floor(mins / 60);
@@ -840,12 +799,14 @@ Page({
       console.log('检查选中设备状态：', device)
       if (!device) {
         console.log('设备列表无设备')
+        this.stopAllPolling();
         return;
       }
       if (device.connectionType === 'bluetooth') {
         console.log('连接蓝牙设备：', device)
         if (this.data.isBluetoothConnected) {
           // this.getDeviceStatusByBluetooth();
+          this.stopAllPolling();
         } else {
           console.log('蓝牙未连接，跳过状态查询')
         }
@@ -912,7 +873,10 @@ Page({
             }
 
             this.stopAllPolling();
-            this.setData({ showRefreshNotify: true });
+            // 只有设备在线时才显示下拉刷新提示
+            if (this.data.deviceStatus && this.data.deviceStatus.online) {
+              this.setData({ showRefreshNotify: true });
+            }
           } else {
             // 失败次数未达上限，静默处理，等待下一个轮询周期重试
             console.log('[System] 偶发性错误，尝试在下个周期自动修复...');
@@ -931,6 +895,7 @@ Page({
   },
 
   // --- 双模式智能轮询核心系统 ---
+
   // 初始化轮询状态
   initPolling() {
     if (this._dataVersion === undefined) this._dataVersion = 0;
@@ -992,16 +957,21 @@ Page({
     this._idleTimeout = setTimeout(() => {
       console.log('[System] 5分钟无操作，停止刷新');
       this.stopAllPolling();
-      this.setData({
-        showRefreshNotify: true
-      });
-      wx.showToast({
-        title: '已停止刷新，下拉可重新连接',
-        icon: 'none',
-        duration: 3000
-      });
+      // 只有设备在线时才显示下拉刷新提示
+      if (this.data.deviceStatus && this.data.deviceStatus.online) {
+        this.setData({
+          showRefreshNotify: true
+        });
+        wx.showToast({
+          title: '已停止刷新，下拉可重新连接',
+          icon: 'none',
+          duration: 3000
+        });
+      }
     }, 5 * 60 * 1000);
   },
+
+
 
   // 统一任务队列入队
   _enqueueTask(task) {
@@ -1062,7 +1032,6 @@ Page({
 
   // --- UI 控制处理器 ---
 
-  //开关机
   async togglePower() {
     wx.vibrateShort({ type: 'light' });
     const device = this.data.selectedDevice;
@@ -1079,7 +1048,8 @@ Page({
     this.bufferCommand('setPower', nextPs);
   },
 
-  //风速+
+
+
   increaseWindSpeed(isLongPress = false) {
     if (!this.checkPower()) return;
     if (!isLongPress) wx.vibrateShort({ type: 'medium' });
@@ -1095,7 +1065,6 @@ Page({
     }
   },
 
-  //风速-
   decreaseWindSpeed(isLongPress = false) {
     if (!this.checkPower()) return;
     if (!isLongPress) wx.vibrateShort({ type: 'medium' });
@@ -1121,7 +1090,6 @@ Page({
     });
   },
 
-  //温度+
   increaseTemperature(isLongPress = false) {
     if (!this.checkPower()) return;
     if (!isLongPress) wx.vibrateShort({ type: 'medium' });
@@ -1136,7 +1104,6 @@ Page({
     }
   },
 
-  //温度-
   decreaseTemperature(isLongPress = false) {
     if (!this.checkPower()) return;
     if (!isLongPress) wx.vibrateShort({ type: 'medium' });
@@ -1207,7 +1174,7 @@ Page({
     });
   },
 
-  // 模式选择
+  // 模式与摆风切换
   selectMode(e) {
     const mode = parseInt(e.currentTarget.dataset.mode, 10);
     if (isNaN(mode) || !this.checkPower()) return;
@@ -1220,7 +1187,7 @@ Page({
     this.showControlToast(`${modeName}模式`);
     this.bufferCommand('setMode', mode);
   },
-  //摆风选择
+
   selectSwing(e) {
     const type = e.currentTarget.dataset.type;
     if (!this.checkPower()) return;
@@ -1238,7 +1205,7 @@ Page({
       this.bufferCommand('setSwingLeftRight', next);
     }
   },
-  //功能选择
+
   selectFunction(e) {
     const func = e.currentTarget.dataset.func;
     const s = this.data.deviceStatus;
@@ -1259,25 +1226,6 @@ Page({
       this.showControlToast((names[func] || '功能') + (val ? '开启' : '关闭'));
     }
     this.bufferCommand('setLighting', true);
-  },
-
-  // 锁定某个属性，防止自动刷新在短时间内覆盖 UI
-  lockProperty(prop) {
-    if (!this._propLocks) this._propLocks = {};
-    this._propLocks[prop] = Date.now();
-    console.log(`[Lock] 锁定属性: ${prop}`);
-  },
-
-  // 检查属性是否处于锁定状态 (3.5秒内)
-  isPropertyLocked(prop) {
-    if (!this._propLocks) return false;
-    const lockTime = this._propLocks[prop];
-    if (!lockTime) return false;
-    const isLocked = (Date.now() - lockTime) < 3500;
-    if (!isLocked) {
-      delete this._propLocks[prop]; // 过期自动清除
-    }
-    return isLocked;
   },
 
   // 中断逻辑：收到SET指令
@@ -1407,11 +1355,87 @@ Page({
     }
   },
 
+  // 辅助函数：检查电源状态
+  checkPower() {
+    if (this.data.deviceStatus.ps !== 1) {
+      wx.showToast({ title: '请先开机', icon: 'error' });
+      return false;
+    }
+    return true;
+  },
 
+  // 辅助函数：显示控制反馈
+  showControlToast(title) {
+    wx.showToast({
+      title: title,
+      icon: 'none',
+      duration: 1000
+    });
+  },
+
+  // 检查故障状态
+  checkFaultStatus(newStatus) {
+    const errCode = parseInt(newStatus.err) || 0;
+
+    if (errCode > 0) {
+      // 有故障，获取故障信息
+      const faultInfo = FAULT_CODES[errCode];
+
+      if (faultInfo) {
+        console.log(`[Fault] 检测到故障 E${errCode}:`, faultInfo.title);
+        this.setData({
+          showFaultAlert: true,
+          currentFaultInfo: {
+            ...faultInfo,
+            errCode: errCode
+          }
+        });
+
+        // 震动提醒
+        wx.vibrateLong();
+      } else {
+        // 未知故障代码
+        console.warn(`[Fault] 未知故障代码: E${errCode}`);
+        this.setData({
+          showFaultAlert: true,
+          currentFaultInfo: {
+            code: `E${errCode}`,
+            title: '未知故障',
+            cause: '设备报告了一个未知的故障代码',
+            solutions: ['请联系售后服务', '查看设备使用手册'],
+            errCode: errCode
+          }
+        });
+      }
+    } else {
+      // 无故障，关闭警告
+      if (this.data.showFaultAlert) {
+        console.log('[Fault] 故障已清除');
+        this.setData({
+          showFaultAlert: false,
+          currentFaultInfo: null
+        });
+      }
+    }
+  },
+
+  // 关闭故障警告
+  closeFaultAlert() {
+    this.setData({
+      showFaultAlert: false
+    });
+  },
+
+  // 跳转到维修手册
+  goToManual() {
+    wx.navigateTo({
+      url: '/pages/manual/manual'
+    });
+  },
 
   // --- 蓝牙搜索与连接逻辑 ---
 
-  startBluetoothDiscovery() {
+  async startBluetoothDiscovery() {
     if (this.data.isSearchingBluetooth) return;
 
     this.setData({
@@ -1420,16 +1444,30 @@ Page({
       bluetoothDevices: []
     });
 
-    // 开启蓝牙模块
-    wx.openBluetoothAdapter({
+    // 先检查手机蓝牙是否开启
+    wx.getBluetoothAdapterState({
       success: (res) => {
-        console.log('蓝牙模块初始化成功');
-        this.startSearch();
+        console.log('[蓝牙连接] 蓝牙适配器状态:', res);
+        if (!res.available) {
+          wx.showModal({
+            title: '手机蓝牙未开启',
+            content: '请先在手机设置中开启蓝牙功能',
+            showCancel: false,
+            confirmText: '知道了'
+          });
+          this.setData({ 
+            isSearchingBluetooth: false,
+            showBluetoothModal: false 
+          });
+          return;
+        }
+        
+        // 蓝牙已开启，直接搜索附近以颐尔福空调为前缀的蓝牙设备
+        this.openAdapterAndSearch();
       },
       fail: (err) => {
-        console.error('蓝牙初始化失败', err);
-        wx.showToast({ title: '请开启手机蓝牙', icon: 'error' });
-        this.setData({ isSearchingBluetooth: false });
+        console.log('[蓝牙连接] 获取蓝牙状态失败，尝试继续:', err);
+        this.openAdapterAndSearch();
       }
     });
 
@@ -1443,17 +1481,46 @@ Page({
     }, 1000);
   },
 
-  //开始搜索
+  // 开启蓝牙适配器并搜索附近以颐尔福空调为前缀的蓝牙设备
+  openAdapterAndSearch() {
+    wx.openBluetoothAdapter({
+      success: (res) => {
+        console.log('蓝牙模块初始化成功');
+        this.startSearch();
+      },
+      fail: (err) => {
+        console.error('蓝牙初始化失败', err);
+        
+        let errorMsg = '请开启手机蓝牙';
+        if (err.errCode === 10001) {
+          errorMsg = '手机蓝牙未开启，请在设置中打开蓝牙';
+        } else if (err.errCode === 10009) {
+          errorMsg = '当前手机系统版本过低，不支持蓝牙功能';
+        }
+        
+        wx.showModal({
+          title: '蓝牙初始化失败',
+          content: errorMsg,
+          showCancel: false,
+          confirmText: '知道了'
+        });
+        this.setData({ isSearchingBluetooth: false, showBluetoothModal: false });
+      }
+    });
+  },
+
+  // 搜索附近所有以颐尔福空调为前缀的蓝牙设备
   startSearch() {
     function filterFunc(d) {
       if ((d.name || d.localName) && d.name !== '未知设备') {
+        const deviceName = (d.name || d.localName || '');
+        if (deviceName.includes('颐尔福空调')) {
+          return true;
+        }
         if (d.advertisServiceUUIDs && d.advertisServiceUUIDs.length > 0) {
-          // 使用some或者for循环来正确返回true
           for (let i = 0; i < d.advertisServiceUUIDs.length; i++) {
             const uuid = d.advertisServiceUUIDs[i];
-            console.log("uuid:", uuid.slice(0, 8));
             if (uuid.slice(0, 8) === "0000FFE0" || uuid.slice(0, 8) === "0000FFE7") {
-              console.log("注册空调蓝牙设备");
               return true;
             }
           }
@@ -1464,7 +1531,7 @@ Page({
     wx.startBluetoothDevicesDiscovery({
       allowDuplicatesKey: false,
       success: (res) => {
-        console.log('开始搜索蓝牙设备');
+        console.log('开始搜索蓝牙设备（以颐尔福空调为前缀）');
         // 监听发现新设备
         wx.onBluetoothDeviceFound((res) => {
           const newDevices = res.devices.filter(filterFunc);
@@ -1472,10 +1539,20 @@ Page({
             let list = this.data.bluetoothDevices;
             newDevices.forEach(device => {
               if (!list.find(d => d.deviceId === device.deviceId)) {
-                console.log("发现设备:", device)
+                console.log("发现设备:", device);
+                // 保存RSSI信号强度
+                device.rssi = device.RSSI || 0;
                 list.push(device);
+              } else {
+                // 更新已存在设备的RSSI
+                const existingIndex = list.findIndex(d => d.deviceId === device.deviceId);
+                if (existingIndex !== -1) {
+                  list[existingIndex].rssi = device.RSSI || list[existingIndex].rssi || 0;
+                }
               }
             });
+            // 按信号强度排序
+            list.sort((a, b) => (b.rssi || 0) - (a.rssi || 0));
             this.setData({ bluetoothDevices: list });
           }
         });
@@ -1540,6 +1617,17 @@ Page({
   _executeBTConnect(device) {
     const deviceId = device.deviceId;
 
+    // 检查deviceId是否存在
+    if (!deviceId) {
+      console.error('[蓝牙连接] 设备缺少deviceId', device);
+      wx.showToast({ 
+        title: '设备信息不完整，请重新激活', 
+        icon: 'none',
+        duration: 2000
+      });
+      return;
+    }
+
     // 如果已经在连接中且是同一个设备，不再重复操作
     if (this.data.isBluetoothConnected && this.data.connectedDevice && this.data.connectedDevice.deviceId === deviceId) {
       this.setData({
@@ -1551,8 +1639,57 @@ Page({
       return;
     }
 
+    // 如果之前连接的是其他蓝牙设备，先断开旧连接
+    if (this.data.isBluetoothConnected && this.data.connectedDevice && this.data.connectedDevice.deviceId !== deviceId) {
+      console.log('[蓝牙连接] 切换蓝牙设备，断开旧连接');
+      this.stopBluetoothDataListener();
+      wx.closeBLEConnection({
+        deviceId: this.data.connectedDevice.deviceId,
+        success: () => {
+          console.log('[蓝牙连接] 旧连接已断开');
+        },
+        fail: (err) => {
+          console.error('[蓝牙连接] 断开旧连接失败', err);
+        }
+      });
+      this.setData({
+        isBluetoothConnected: false,
+        connectedDevice: null,
+        serviceId: '',
+        characteristicId: ''
+      });
+      app.globalData.isBluetoothConnected = false;
+      app.globalData.bleDeviceId = '';
+    }
+
     wx.showLoading({ title: '正在初始化蓝牙...', mask: true });
 
+    // 先检查蓝牙状态
+    wx.getBluetoothAdapterState({
+      success: (res) => {
+        console.log('[蓝牙连接] 蓝牙适配器状态:', res);
+        if (!res.available) {
+          wx.hideLoading();
+          wx.showModal({
+            title: '手机蓝牙未开启',
+            content: '请先在手机设置中开启蓝牙功能后重试',
+            showCancel: false,
+            confirmText: '知道了'
+          });
+          return;
+        }
+        
+        // 蓝牙已开启，继续连接
+        this.proceedBLEConnectionFromIndex(deviceId, device);
+      },
+      fail: (err) => {
+        console.log('[蓝牙连接] 获取蓝牙状态失败，尝试初始化:', err);
+        this.proceedBLEConnectionFromIndex(deviceId, device);
+      }
+    });
+  },
+
+  proceedBLEConnectionFromIndex(deviceId, device) {
     // 必须首先初始化蓝牙适配器，否则会报 "not init" 错误
     wx.openBluetoothAdapter({
       success: (res) => {
@@ -1563,15 +1700,20 @@ Page({
       fail: (err) => {
         console.error('蓝牙初始化失败', err);
         wx.hideLoading();
+        
+        let errorMsg = '蓝牙初始化失败';
         if (err.errCode === 10001) {
-          wx.showModal({
-            title: '提示',
-            content: '请检查手机蓝牙是否开启',
-            showCancel: false
-          });
-        } else {
-          wx.showToast({ title: '蓝牙初始化失败', icon: 'none' });
+          errorMsg = '手机蓝牙未开启，请在设置中打开蓝牙后重试';
+        } else if (err.errCode === 10009) {
+          errorMsg = '当前手机系统版本过低，不支持蓝牙功能（需要Android 4.3以上）';
         }
+        
+        wx.showModal({
+          title: '无法连接',
+          content: errorMsg,
+          showCancel: false,
+          confirmText: '知道了'
+        });
       }
     });
   },
@@ -1579,9 +1721,32 @@ Page({
   // 内部方法：执行实际的蓝牙连接
   _startBLEConnection(deviceId, device) {
     wx.showLoading({ title: '正在连接设备...', mask: true });
+    
+    // 设置连接超时（15秒）
+    const connectionTimeout = setTimeout(() => {
+      wx.hideLoading();
+      wx.closeBLEConnection({ deviceId });
+      
+      wx.showModal({
+        title: '连接超时',
+        content: '未检测到蓝牙信号，请检查：\n1. 设备是否已通电\n2. 设备是否在信号范围内\n3. 设备蓝牙功能是否正常',
+        showCancel: true,
+        cancelText: '取消',
+        confirmText: '重试',
+        success: (res) => {
+          if (res.confirm) {
+            // 用户点击重试
+            this._executeBTConnect(device);
+          }
+        }
+      });
+    }, 15000);
+    
     wx.createBLEConnection({
       deviceId,
+      timeout: 15000, // 设置15秒超时
       success: (res) => {
+        clearTimeout(connectionTimeout); // 清除超时计时器
         console.log('蓝牙连接成功', res);
 
         // 构建蓝牙设备元数据对象
@@ -1627,7 +1792,7 @@ Page({
         app.globalData.bleDeviceId = deviceId;
         app.globalData.isBluetoothConnected = true;
 
-        // 持久化保存
+        // 持久化保存（保留本地存储作为缓存）
         let savedBTDevices = wx.getStorageSync('savedBTDevices') || [];
         const btIndex = savedBTDevices.findIndex(d => d.deviceId === deviceId);
         if (btIndex === -1) {
@@ -1645,8 +1810,43 @@ Page({
 
       },
       fail: (err) => {
+        clearTimeout(connectionTimeout); // 清除超时计时器
         console.error('蓝牙连接失败', err);
-        wx.showToast({ title: '连接失败', icon: 'error' });
+        wx.hideLoading();
+        
+        // 根据错误码给出具体提示
+        let errorTitle = '连接失败';
+        let errorContent = '';
+        
+        if (err.errCode === 10003) {
+          errorTitle = '连接失败';
+          errorContent = '未检测到蓝牙信号，可能原因：\n1. 设备未通电\n2. 设备距离过远\n3. 蓝牙模块异常';
+        } else if (err.errCode === 10012) {
+          errorTitle = '连接超时';
+          errorContent = '连接设备超时，请检查：\n1. 设备是否已通电\n2. 设备是否在附近\n3. 其他设备是否正在连接此设备';
+        } else if (err.errCode === 10002) {
+          errorTitle = '设备不存在';
+          errorContent = '未找到该蓝牙设备，请确认：\n1. 设备是否已通电\n2. 重新搜索设备';
+        } else if (err.errCode === 10006) {
+          errorTitle = '连接已断开';
+          errorContent = '蓝牙连接意外断开，请重试';
+        } else {
+          errorContent = `错误代码：${err.errCode}\n未检测到蓝牙信号，请检查设备是否通电`;
+        }
+        
+        wx.showModal({
+          title: errorTitle,
+          content: errorContent,
+          showCancel: true,
+          cancelText: '取消',
+          confirmText: '重试',
+          success: (res) => {
+            if (res.confirm) {
+              // 用户点击重试
+              this._executeBTConnect(device);
+            }
+          }
+        });
       },
       complete: () => {
         wx.hideLoading();

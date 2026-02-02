@@ -1,0 +1,423 @@
+/* pages/client/activate/bluetooth-connect.wxss */
+.container {
+  min-height: 100vh;
+  background: #f5f5f5;
+}
+
+.header-section {
+  position: relative;
+  padding: 60rpx 40rpx 40rpx;
+  background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
+  color: #fff;
+}
+
+.header-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  opacity: 0.1;
+}
+
+.header-content {
+  position: relative;
+  z-index: 1;
+}
+
+.header-title {
+  font-size: 40rpx;
+  font-weight: bold;
+  margin-bottom: 16rpx;
+}
+
+.header-desc {
+  font-size: 26rpx;
+  opacity: 0.9;
+}
+
+/* 内容区域 */
+.content-section {
+  padding: 30rpx;
+  padding-bottom: 200rpx; /* 为底部确认激活按钮预留空间 */
+}
+
+/* 搜索状态栏 */
+.search-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 0;
+  margin-bottom: 20rpx;
+}
+
+.search-status-text {
+  font-size: 26rpx;
+  color: #666;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.refresh-btn {
+  font-size: 24rpx;
+  padding: 8rpx 20rpx;
+  height: auto;
+  line-height: normal;
+  border-radius: 20rpx;
+  background: #1890ff;
+  color: #fff;
+  border: none;
+}
+
+.refresh-btn::after {
+  border: none;
+}
+
+.searching-spinner {
+  width: 32rpx;
+  height: 32rpx;
+  border: 4rpx solid #1890ff;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* 蓝牙设备列表容器 */
+.bluetooth-list-container {
+  max-height: calc(100vh - 400rpx);
+  background: #fff;
+  border-radius: 20rpx;
+  padding: 20rpx;
+  box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.05);
+}
+
+.bluetooth-item {
+  display: flex;
+  align-items: center;
+  padding: 24rpx;
+  margin-bottom: 16rpx;
+  border-radius: 16rpx;
+  border: 1rpx solid #f0f0f0;
+  transition: all 0.3s;
+  background: #fff;
+}
+
+.bluetooth-item:active {
+  transform: scale(0.98);
+}
+
+.bluetooth-item.connected {
+  background: #1890ff;
+  color: #fff;
+  border-color: #1890ff;
+  box-shadow: 0 4rpx 12rpx rgba(24, 144, 255, 0.3);
+}
+
+.bluetooth-item.connected .bt-name,
+.bluetooth-item.connected .bt-rssi {
+  color: #fff;
+}
+
+.bt-icon {
+  width: 48rpx;
+  height: 48rpx;
+  margin-right: 20rpx;
+}
+
+.bt-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.bt-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8rpx;
+}
+
+.bt-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #333;
+  flex: 1;
+}
+
+.bt-connected-tag {
+  font-size: 22rpx;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.3);
+  padding: 4rpx 12rpx;
+  border-radius: 12rpx;
+  margin-left: 16rpx;
+}
+
+.bt-detail-row {
+  display: flex;
+  align-items: center;
+}
+
+.bt-rssi {
+  font-size: 22rpx;
+  color: #999;
+}
+
+.no-bt-devices {
+  padding: 60rpx;
+  text-align: center;
+  font-size: 26rpx;
+  color: #999;
+}
+
+
+/* 激活确认弹窗 */
+.activation-confirm-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.activation-confirm-modal .modal-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4rpx);
+}
+
+.activation-modal-content {
+  position: relative;
+  width: 90%;
+  max-width: 600rpx;
+  background: #fff;
+  border-radius: 32rpx;
+  overflow: hidden;
+  box-shadow: 0 20rpx 60rpx rgba(0, 0, 0, 0.3);
+  animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(100rpx);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.activation-modal-header {
+  padding: 30rpx 40rpx;
+  background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.activation-modal-title {
+  font-size: 36rpx;
+  font-weight: bold;
+  color: #fff;
+}
+
+.activation-close-btn {
+  font-size: 48rpx;
+  color: rgba(255, 255, 255, 0.9);
+  padding: 10rpx;
+  line-height: 1;
+}
+
+.activation-modal-body {
+  padding: 40rpx;
+}
+
+.activation-confirm-tips {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30rpx;
+  background: #f0f7ff;
+  border-radius: 16rpx;
+  margin-bottom: 30rpx;
+}
+
+.activation-tips-icon {
+  font-size: 48rpx;
+  margin-right: 16rpx;
+}
+
+.activation-tips-text {
+  font-size: 28rpx;
+  color: #1890ff;
+  font-weight: 600;
+}
+
+.activation-device-info {
+  background: #f8f9fa;
+  border-radius: 16rpx;
+  padding: 30rpx;
+}
+
+.activation-info-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20rpx;
+  font-size: 28rpx;
+}
+
+.activation-info-item:last-child {
+  margin-bottom: 0;
+}
+
+.activation-info-label {
+  color: #666;
+  margin-right: 12rpx;
+  min-width: 160rpx;
+}
+
+.activation-info-value {
+  color: #333;
+  font-weight: 600;
+  flex: 1;
+}
+
+.activation-info-value.highlight {
+  color: #ff4d4f;
+  font-size: 32rpx;
+}
+
+.activation-notice {
+  margin-top: 30rpx;
+  padding: 20rpx;
+  background: #fff7e6;
+  border-radius: 12rpx;
+  border-left: 4rpx solid #ffa940;
+}
+
+.notice-text {
+  font-size: 24rpx;
+  color: #d46b08;
+  line-height: 1.6;
+}
+
+.activation-modal-footer {
+  padding: 30rpx 40rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+  border-top: 1rpx solid #eee;
+}
+
+.activation-btn-cancel,
+.activation-btn-confirm {
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 44rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  margin: 0;
+  border: none;
+}
+
+.activation-btn-cancel::after,
+.activation-btn-confirm::after {
+  border: none;
+}
+
+.activation-btn-cancel {
+  background: #f5f5f5;
+  color: #666;
+}
+
+.activation-btn-cancel:active {
+  background: #e8e8e8;
+}
+
+.activation-btn-confirm {
+  background: linear-gradient(135deg, #52c41a 0%, #73d13d 100%);
+  color: #fff;
+  box-shadow: 0 8rpx 20rpx rgba(82, 196, 26, 0.3);
+}
+
+.activation-btn-confirm:active {
+  background: linear-gradient(135deg, #389e0d 0%, #52c41a 100%);
+  transform: translateY(2rpx);
+  box-shadow: 0 4rpx 10rpx rgba(82, 196, 26, 0.3);
+}
+
+/* 确认激活按钮容器（页面底部） */
+.confirm-activation-container {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #fff;
+  padding: 30rpx;
+  box-shadow: 0 -4rpx 20rpx rgba(0, 0, 0, 0.1);
+  z-index: 2000;
+}
+
+.activation-tips {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20rpx;
+  background: #f0f7ff;
+  border-radius: 16rpx;
+  margin-bottom: 20rpx;
+}
+
+.tips-icon {
+  font-size: 36rpx;
+  margin-right: 12rpx;
+}
+
+.tips-text {
+  font-size: 26rpx;
+  color: #1890ff;
+  font-weight: 600;
+}
+
+.activation-btn-confirm {
+  width: 100%;
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 44rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  margin: 0;
+  border: none;
+  background: linear-gradient(135deg, #52c41a 0%, #73d13d 100%);
+  color: #fff;
+  box-shadow: 0 8rpx 20rpx rgba(82, 196, 26, 0.3);
+}
+
+.activation-btn-confirm::after {
+  border: none;
+}
+
+.activation-btn-confirm:active {
+  background: linear-gradient(135deg, #389e0d 0%, #52c41a 100%);
+  transform: translateY(2rpx);
+  box-shadow: 0 4rpx 10rpx rgba(82, 196, 26, 0.3);
+}

@@ -1,0 +1,62 @@
+<!--pages/client/activate/bluetooth-connect.wxml-->
+<view class="container">
+  <!-- 页面标题 -->
+  <view class="header-section">
+    <view class="header-bg"></view>
+    <view class="header-content">
+      <view class="header-title">蓝牙激活连接</view>
+      <view class="header-desc">请选择要激活的蓝牙设备</view>
+    </view>
+  </view>
+
+  <!-- 蓝牙设备列表（页面内展示） -->
+  <view class="content-section">
+    <!-- 搜索状态 -->
+    <view class="search-status-bar">
+      <block wx:if="{{isSearchingBluetooth}}">
+        <view class="searching-spinner"></view>
+        <text class="search-status-text">正在搜索中... {{bluetoothSearchTimer}}s</text>
+      </block>
+      <block wx:else>
+        <text class="search-status-text">搜索结束</text>
+      </block>
+      <button class="refresh-btn" bindtap="manualRefreshBluetooth" size="mini">重新搜索</button>
+    </view>
+
+    <!-- 蓝牙设备列表 -->
+    <scroll-view scroll-y class="bluetooth-list-container">
+      <block wx:if="{{bluetoothDevices.length > 0}}">
+        <view 
+          class="bluetooth-item {{connectedDeviceId === item.deviceId ? 'connected' : ''}}" 
+          wx:for="{{bluetoothDevices}}" 
+          wx:key="deviceId" 
+          bindtap="connectToBluetooth" 
+          data-id="{{item.deviceId}}"
+        >
+          <image class="bt-icon" src="/images/icons/bluetooth.png" mode="aspectFit"></image>
+          <view class="bt-info">
+            <view class="bt-name-row">
+              <text class="bt-name">{{item.name || item.localName || '未知设备'}}</text>
+              <text wx:if="{{connectedDeviceId === item.deviceId}}" class="bt-connected-tag">已连接</text>
+            </view>
+            <view class="bt-detail-row">
+              <text class="bt-rssi">信号强度: {{item.rssi || 0}} dBm</text>
+            </view>
+          </view>
+        </view>
+      </block>
+      <view wx:elif="{{!isSearchingBluetooth && bluetoothDevices.length === 0}}" class="no-bt-devices">
+        <text>附近未发现可用蓝牙设备</text>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 确认激活按钮（连接后显示在页面底部） -->
+  <view wx:if="{{showConfirmActivationBtn && isBluetoothConnected}}" class="confirm-activation-container">
+    <view class="activation-tips">
+      <text class="tips-icon">🔊</text>
+      <text class="tips-text">请确认您的机器是否发出蜂鸣声</text>
+    </view>
+    <button class="activation-btn-confirm" bindtap="confirmActivation">确认激活</button>
+  </view>
+</view>
