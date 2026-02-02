@@ -445,9 +445,10 @@ Page({
   onSelectDevice(e) {
     //切换设备前中止轮询
     this.stopAllPolling();
-    //清除上一个设备的遗留状态
+    //清除上一个设备的遗留状态，用新对象保证界面刷新为“离线、数据为空”
     this.setData({
-      deviceStatus: this.data.offlineDeviceStatus
+      deviceStatus: { ...this.data.offlineDeviceStatus },
+      deviceOnline: false
     })
 
     const index = e.currentTarget.dataset.index;
@@ -813,8 +814,14 @@ Page({
         return
       } else {
         const sn = device.sn;
+        const requestSn = sn; // 记录本次请求的设备，防止切换设备后旧响应覆盖当前界面
         const res = await deviceApi.getDevicePropertyDetail(sn);
         if (!this.handleApiResult(res)) return;
+        // 若已切换到其他设备，丢弃本响应，避免旧数据覆盖当前设备的离线状态
+        if (!this.data.selectedDevice || this.data.selectedDevice.sn !== requestSn) {
+          console.log('[System] 已切换设备，丢弃本次GET响应');
+          return;
+        }
         if (res.code === 200) {
           // 二次检查版本号：防止在 API 请求期间产生的新指令被旧数据覆盖
           const postRequestVersion = this._dataVersion || 0;
@@ -863,11 +870,18 @@ Page({
           this._statusFailCount = (this._statusFailCount || 0) + 1;
           console.warn(`[System] GET请求失败 (${this._statusFailCount}/3): ${res.msg}`);
 
-          // 只有连续失败3次才彻底停止并提示
+          // 一旦接口返回设备离线，立即用新对象更新为离线、数据为空，保证界面刷新
+          if (res.msg === '获取属性失败:设备不在线') {
+            this.setData({
+              deviceStatus: { ...this.data.offlineDeviceStatus },
+              deviceOnline: false
+            });
+          }
+
+          // 只有连续失败3次才彻底停止轮询并提示
           if (this._statusFailCount >= 3) {
             if (res.msg === '获取属性失败:设备不在线') {
               wx.showToast({ title: '设备已离线', icon: 'error' });
-              this.setData({ deviceStatus: this.data.offlineDeviceStatus });
             } else {
               wx.showToast({ title: '连接不稳定，已停止刷新', icon: 'none' });
             }
