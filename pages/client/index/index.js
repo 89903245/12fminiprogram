@@ -96,6 +96,8 @@ Page({
     currentFaultInfo: null, // 当前故障信息
 
     isQuickSearch: false, // 快速搜索标志位
+    scaleFactor: 1.0,     // 默认缩放比例
+    containerHeight: '100vh' // 动态容器高度
   },
   onLoad() {
     //关闭加载弹窗
@@ -110,7 +112,44 @@ Page({
     this._isProcessingQueue = false;
     this._refreshMode = 'STOPPED';
     this._statusFailCount = 0; // 初始化连续失败计数器
+
+    // --- 界面自适应缩放逻辑 ---
+    this.initUIScale();
+
     console.log('加载页面onLoad完毕')
+  },
+
+  // 计算界面缩放比例
+  initUIScale() {
+    try {
+      const sysInfo = wx.getSystemInfoSync();
+      const screenHeight = sysInfo.screenHeight;
+      const windowHeight = sysInfo.windowHeight;
+
+      // 以标配屏幕高度 (如 iPhone 6/7/8 的 667px) 为基准
+      // 如果屏幕高度较小 (如 iPhone SE 或某些安卓机型)，则等比例缩小 UI
+      let scaleFactor = 1.0;
+
+      // 这里的 700 是一个参考高度值，如果可用高度小于这个值，则开始缩放
+      // 特别是考虑到有 TabBar 的情况，可用 windowHeight 更准确
+      if (windowHeight < 620) {
+        scaleFactor = windowHeight / 640;
+      }
+
+      // 限制最小缩放比例，防止太小无法看清
+      if (scaleFactor < 0.85) scaleFactor = 0.85;
+
+      console.log(`[UI Scale] WindowHeight: ${windowHeight}, ScaleFactor: ${scaleFactor}`);
+
+      this.setData({
+        scaleFactor: scaleFactor,
+        // 同时计算一个偏移量，用于修正由于 scale 导致的底部空白
+        containerHeight: (100 / scaleFactor) + 'vh'
+      });
+    } catch (e) {
+      console.error('计算缩放比例失败', e);
+      this.setData({ scaleFactor: 1.0 });
+    }
   },
 
   // 锁定某个属性，防止自动刷新在短时间内覆盖 UI

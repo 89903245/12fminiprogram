@@ -73,7 +73,7 @@
   </view>
 
   <!-- 远程遥控界面 -->
-  <view class="section remote-control-section">
+  <view class="section remote-control-section" style="transform: scale({{scaleFactor}}); transform-origin: top center; min-height: {{containerHeight}};">
     
     <!-- 新的综合头部栏 -->
     <view class="remote-header">
