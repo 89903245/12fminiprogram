@@ -132,9 +132,30 @@ Page({
   },
 
   goUpdate() {
+    // 检查蓝牙连接状态
+    const isBluetoothConnected = app.globalData.isBluetoothConnected;
+    const bleDeviceId = app.globalData.bleDeviceId;
+    
+    if (!isBluetoothConnected || !bleDeviceId) {
+      wx.showModal({
+        title: '提示',
+        content: '请先连接蓝牙设备后再进入固件升级界面',
+        showCancel: false,
+        confirmText: '知道了',
+        success: () => {
+          // 可以引导用户去首页连接设备
+          wx.switchTab({
+            url: '/pages/client/index/index'
+          });
+        }
+      });
+      return;
+    }
+    
+    // 蓝牙已连接，允许进入
     wx.navigateTo({
       url: '/pages/profile/update/update',
-    })
+    });
   },
 
   goReport() {

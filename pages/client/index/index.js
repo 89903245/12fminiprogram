@@ -2158,7 +2158,13 @@ Page({
       return null;
     }
 
-    // 验证固定字节
+    // 检查是否为版本查询回复（命令码0x05）
+    if (dataView.getUint8(2) === 0x05) {
+      console.log('[蓝牙接收] 检测到版本查询回复，跳过处理，由升级页面处理');
+      return null; // 返回null，让其他监听器（如升级页面）处理
+    }
+
+    // 验证固定字节（正常设备状态回复应该是0x01）
     if (dataView.getUint8(2) !== 0x01) {
       console.warn('[蓝牙接收] 无效的固定字节');
       return null;
