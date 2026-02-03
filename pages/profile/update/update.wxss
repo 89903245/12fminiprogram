@@ -106,6 +106,72 @@
   font-weight: 500;
 }
 
+/* 可用升级包列表 */
+.ota-card {
+  padding: 30rpx;
+}
+
+.ota-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.ota-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24rpx;
+  background: #f8fafc;
+  border-radius: 16rpx;
+  border: 2rpx solid transparent;
+  transition: all 0.3s ease;
+}
+
+.ota-item.active {
+  background: #eff6ff;
+  border-color: var(--primary-color);
+}
+
+.ota-info {
+  flex: 1;
+}
+
+.ota-name {
+  display: block;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1e293b;
+  margin-bottom: 6rpx;
+}
+
+.ota-desc {
+  font-size: 24rpx;
+  color: #64748b;
+}
+
+.ota-tag {
+  background: #e2e8f0;
+  color: #475569;
+  padding: 4rpx 16rpx;
+  border-radius: 8rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+  margin-left: 20rpx;
+}
+
+.ota-item.active .ota-tag {
+  background: var(--primary-color);
+  color: #ffffff;
+}
+
+.empty-ota {
+  padding: 40rpx 0;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 28rpx;
+}
+
 .btn-icon {
   width: 36rpx;
   height: 36rpx;

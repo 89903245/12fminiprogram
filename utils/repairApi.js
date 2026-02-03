@@ -84,6 +84,13 @@ function updateRepairManualStatus(id, status) {
     return app.apiRequest(`/pro/repairManual/status/${id}?status=${status}`, 'PUT');
 }
 
+/**
+ * 获取可用升级包列表
+ */
+function getOtaPackageList(target = 'MB') {
+    return app.apiRequest(`/pro/otaPackage/listByUpgradeTarget?${target}`, 'GET');
+}
+
 module.exports = {
     addRepairRecord,
     updateRepairRecord,
@@ -96,5 +103,6 @@ module.exports = {
     addRepairManual,
     updateRepairManual,
     deleteRepairManual,
-    updateRepairManualStatus
+    updateRepairManualStatus,
+    getOtaPackageList
 };

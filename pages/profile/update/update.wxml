@@ -8,25 +8,40 @@
         <image class="arrow-icon" src="/images/icons/mods.png" mode="aspectFit"></image>
       </view>
     </picker>
-    <view class="connection-status {{isBluetoothMode ? 'is-bt' : ''}}">
-      {{isBluetoothMode ? '蓝牙状态: ' + btStatus : '连接方式: 4G远程'}}
+    <view class="connection-status is-bt">
+      蓝牙状态: {{btStatus}}
+    </view>
+  </view>
+
+  <!-- 可用升级包 -->
+  <view class="card ota-card">
+    <view class="card-title">可用升级包</view>
+    <view class="ota-list" wx:if="{{otaPackages.length > 0}}">
+      <block wx:for="{{otaPackages}}" wx:key="id">
+        <view class="ota-item {{selectedPackageIndex === index ? 'active' : ''}}" bindtap="onPackageSelect" data-index="{{index}}">
+          <view class="ota-info">
+            <text class="ota-name">{{item.packageName || '未知版本'}}</text>
+            <text class="ota-desc">{{item.remark || '固件修复与优化'}}</text>
+          </view>
+          <view class="ota-tag">{{item.version || 'V1.0'}}</view>
+        </view>
+      </block>
+    </view>
+    <view class="empty-ota" wx:else>
+      <text>暂无可用升级包</text>
     </view>
   </view>
 
   <!-- 版本信息卡片 -->
   <view class="card version-card">
-    <view class="card-title">版本信息</view>
+    <view class="card-title">当前版本</view>
     <view class="version-items">
       <view class="version-item">
-        <text class="item-label">设备序列号</text>
-        <text class="item-value">{{currentDevice.sn}}</text>
+        <text class="item-label">设备名</text>
+        <text class="item-value">{{currentDevice.name}}</text>
       </view>
       <view class="version-item">
-        <text class="item-label">硬件版本</text>
-        <text class="item-value">{{currentDevice.hwVersion}}</text>
-      </view>
-      <view class="version-item">
-        <text class="item-label">当前软件版本</text>
+        <text class="item-label">软件版本</text>
         <text class="item-value sw-version">{{currentDevice.swVersion}}</text>
       </view>
     </view>
@@ -34,13 +49,9 @@
 
   <!-- 操作按钮 -->
   <view class="button-group">
-    <button class="btn btn-outline mb-20" bindtap="onManualUpdate">
-      <image class="btn-icon" src="/images/icons/add.png" mode="aspectFit"></image>
-      手动升级 (本地文件)
-    </button>
-    <button class="btn btn-primary" bindtap="onAutoUpdate" loading="{{isChecking}}">
-      <image class="btn-icon" src="/images/icons/wirelessconnect.png" mode="aspectFit"></image>
-      自动检查并升级
+    <button class="btn btn-primary" bindtap="onStartUpgrade" loading="{{isUpgrading}}" disabled="{{!currentDevice || selectedPackageIndex === -1}}">
+      <image class="btn-icon" src="/images/icons/add.png" mode="aspectFit" style="filter: brightness(0) invert(1);"></image>
+      开始蓝牙升级
     </button>
   </view>
 
@@ -49,7 +60,7 @@
     <view class="progress-dialog">
       <view class="dialog-title">正在升级固件...</view>
       <view class="progress-container">
-        <view class="progress-bar" style="width: {{updateProgress}}'%'"></view>
+        <view class="progress-bar" style="width: {{updateProgress}}\%"></view>
       </view>
       <view class="progress-text">{{updateProgress}}%</view>
       <view class="warning-text">升级过程中请勿关闭电源或退出程序</view>

@@ -79,7 +79,7 @@
       </view>
       <view class="menu-item" hover-class="menu-item-hover" bindtap="goUpdate" wx:if="{{hasUserInfo}}">
         <image class="menu-icon" src="/images/icons/wrench.png"></image>
-        <text class="menu-text">设备远程升级</text>
+        <text class="menu-text">蓝牙硬件升级</text>
         <view class="arrow"></view>
       </view>
       <view class="menu-item" hover-class="menu-item-hover" bindtap="goBluetoothActivate" wx:if="{{hasUserInfo}}">
