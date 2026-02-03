@@ -310,6 +310,10 @@ Page({
         }
       } catch (error) {
         console.error('获取激活产品时发生错误:', error);
+        wx.showToast({
+          title: error,
+          icon: '',
+        })
         return [];
       }
     }
@@ -450,7 +454,6 @@ Page({
       deviceStatus: { ...this.data.offlineDeviceStatus },
       deviceOnline: false
     })
-
     const index = e.currentTarget.dataset.index;
     const device = this.data.deviceList[index];
 
@@ -560,7 +563,7 @@ Page({
           } else {
             // 4G设备，尝试调用解绑接口
             try {
-              const res = await deviceApi.unbindDevice(device.sn)
+              const res = await deviceApi.unbind4GDevice(device.sn)
               if (!this.handleApiResult(res)) return;
               if (res && res.code == 200) {
                 this.removeDeviceFromList(index);
@@ -581,11 +584,11 @@ Page({
               this.removeDeviceFromList(index);
             }
           }
+          // 解绑后重新加载用户数据
+          await this.loadUserData();
         }
       }
     });
-
-    this.onShow();
   },
 
   // 移除设备
@@ -1487,13 +1490,13 @@ Page({
             showCancel: false,
             confirmText: '知道了'
           });
-          this.setData({ 
+          this.setData({
             isSearchingBluetooth: false,
-            showBluetoothModal: false 
+            showBluetoothModal: false
           });
           return;
         }
-        
+
         // 蓝牙已开启，直接搜索附近以颐尔福空调为前缀的蓝牙设备
         this.openAdapterAndSearch();
       },
@@ -1522,14 +1525,14 @@ Page({
       },
       fail: (err) => {
         console.error('蓝牙初始化失败', err);
-        
+
         let errorMsg = '请开启手机蓝牙';
         if (err.errCode === 10001) {
           errorMsg = '手机蓝牙未开启，请在设置中打开蓝牙';
         } else if (err.errCode === 10009) {
           errorMsg = '当前手机系统版本过低，不支持蓝牙功能';
         }
-        
+
         wx.showModal({
           title: '蓝牙初始化失败',
           content: errorMsg,
@@ -1652,8 +1655,8 @@ Page({
     // 检查deviceId是否存在
     if (!deviceId) {
       console.error('[蓝牙连接] 设备缺少deviceId', device);
-      wx.showToast({ 
-        title: '设备信息不完整，请重新激活', 
+      wx.showToast({
+        title: '设备信息不完整，请重新激活',
         icon: 'none',
         duration: 2000
       });
@@ -1710,7 +1713,7 @@ Page({
           });
           return;
         }
-        
+
         // 蓝牙已开启，继续连接
         this.proceedBLEConnectionFromIndex(deviceId, device);
       },
@@ -1732,14 +1735,14 @@ Page({
       fail: (err) => {
         console.error('蓝牙初始化失败', err);
         wx.hideLoading();
-        
+
         let errorMsg = '蓝牙初始化失败';
         if (err.errCode === 10001) {
           errorMsg = '手机蓝牙未开启，请在设置中打开蓝牙后重试';
         } else if (err.errCode === 10009) {
           errorMsg = '当前手机系统版本过低，不支持蓝牙功能（需要Android 4.3以上）';
         }
-        
+
         wx.showModal({
           title: '无法连接',
           content: errorMsg,
@@ -1753,12 +1756,12 @@ Page({
   // 内部方法：执行实际的蓝牙连接
   _startBLEConnection(deviceId, device) {
     wx.showLoading({ title: '正在连接设备...', mask: true });
-    
+
     // 设置连接超时（15秒）
     const connectionTimeout = setTimeout(() => {
       wx.hideLoading();
       wx.closeBLEConnection({ deviceId });
-      
+
       wx.showModal({
         title: '连接超时',
         content: '未检测到蓝牙信号，请检查：\n1. 设备是否已通电\n2. 设备是否在信号范围内\n3. 设备蓝牙功能是否正常',
@@ -1773,7 +1776,7 @@ Page({
         }
       });
     }, 15000);
-    
+
     wx.createBLEConnection({
       deviceId,
       timeout: 15000, // 设置15秒超时
@@ -1845,11 +1848,11 @@ Page({
         clearTimeout(connectionTimeout); // 清除超时计时器
         console.error('蓝牙连接失败', err);
         wx.hideLoading();
-        
+
         // 根据错误码给出具体提示
         let errorTitle = '连接失败';
         let errorContent = '';
-        
+
         if (err.errCode === 10003) {
           errorTitle = '连接失败';
           errorContent = '未检测到蓝牙信号，可能原因：\n1. 设备未通电\n2. 设备距离过远\n3. 蓝牙模块异常';
@@ -1865,7 +1868,7 @@ Page({
         } else {
           errorContent = `错误代码：${err.errCode}\n未检测到蓝牙信号，请检查设备是否通电`;
         }
-        
+
         wx.showModal({
           title: errorTitle,
           content: errorContent,

@@ -25,7 +25,7 @@
           </view>
           <view class="code-input-wrap">
             <input 
-              class="form-input code-input" 
+              class="form-input code-input {{!validations.productCode.isValid ? 'input-error' : ''}}" 
               name="productSn"
               type="text" 
               placeholder="请输入S/N码或扫描二维码" 
@@ -37,6 +37,7 @@
               <image class="scan-icon-img" src="/images/icons/scan.png" mode="aspectFit"></image>
             </button>
           </view>
+          <view class="error-msg" wx:if="{{!validations.productCode.isValid}}">{{validations.productCode.msg}}</view>
         </view>
   
         <!-- 故障描述 -->
@@ -46,7 +47,7 @@
             <text class="required-mark">*</text>
           </view>
           <textarea 
-            class="form-textarea" 
+            class="form-textarea {{!validations.description.isValid ? 'input-error' : ''}}" 
             name="description"
             placeholder="请详细描述故障现象和维修内容" 
             placeholder-class="input-placeholder"
@@ -54,6 +55,7 @@
             bindinput="onDescriptionInput"
             auto-height
           />
+          <view class="error-msg" wx:if="{{!validations.description.isValid}}">{{validations.description.msg}}</view>
         </view>
       </view>
   
@@ -64,29 +66,30 @@
         <!-- 用户手机号 -->
         <view class="form-group">
           <view class="form-label">
-            <text>用户手机号</text>
+            <text>客户手机号</text>
             <text class="required-mark">*</text>
           </view>
           <input 
-            class="form-input" 
+            class="form-input {{!validations.userPhone.isValid ? 'input-error' : ''}}" 
             name="driverPhone"
             type="number" 
             maxlength="11"
-            placeholder="请输入用户手机号码" 
+            placeholder="请输入客户手机号码" 
             placeholder-class="input-placeholder"
             value="{{formData.userPhone}}" 
             bindinput="onUserPhoneInput"
           />
+          <view class="error-msg" wx:if="{{!validations.userPhone.isValid}}">{{validations.userPhone.msg}}</view>
         </view>
   
         <!-- 用户车牌号 -->
         <view class="form-group no-border">
           <view class="form-label">
-            <text>用户车牌号</text>
+            <text>客户车牌号</text>
             <text class="required-mark">*</text>
           </view>
           <input 
-            class="form-input" 
+            class="form-input {{!validations.licensePlate.isValid ? 'input-error' : ''}}" 
             name="licensePlate"
             type="text" 
             placeholder="请输入车牌号码 (例: 京A88888)" 
@@ -94,6 +97,7 @@
             value="{{formData.licensePlate}}" 
             bindinput="onLicensePlateInput"
           />
+          <view class="error-msg" wx:if="{{!validations.licensePlate.isValid}}">{{validations.licensePlate.msg}}</view>
         </view>
       </view>
   
@@ -178,7 +182,7 @@
           form-type="submit"
           disabled="{{isSubmitting || !canSubmit}}"
         >
-          {{isSubmitting ? '提交中...' : '提交维修记录'}}
+          {{isSubmitting ? '提交中...' : (canSubmit ? '提交维修记录' : '请填写所有必填内容')}}
         </button>
       </view>
   

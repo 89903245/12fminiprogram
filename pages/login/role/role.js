@@ -10,9 +10,12 @@ Page({
     isWorker: false,
     isNormal: true
   },
+  onLoad() {
+    this.checkUserInfo();
+  },
 
   onShow() {
-    this.checkUserInfo();
+    
   },
 
   checkUserInfo() {
@@ -22,6 +25,8 @@ Page({
       this.setData({
         isWorker: true
       })
+
+      this.selectWorker();
     }
   },
 

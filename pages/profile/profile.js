@@ -137,9 +137,18 @@ Page({
     })
   },
 
+  goReport() {
+    wx.makePhoneCall({
+      phoneNumber: '400-888-6988',
+      fail: (err) => {
+        console.error('拨打电话失败：', err);
+      }
+    });
+  },
+
   goBluetoothActivate() {
     wx.navigateTo({
-      url: '/pages/client/activate/activate?connectionType=bluetooth',
+      url: '/pages/client/activate/bluetooth-connect',
     })
   },
 

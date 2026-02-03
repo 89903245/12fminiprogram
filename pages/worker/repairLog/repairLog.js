@@ -1,44 +1,65 @@
 // pages/worker/repairLog/repairLog.js
+const repairApi = require("../../../utils/repairApi");
 Page({
   data: {
     searchQuery: '',
     filterDate: '',
     sortOrder: 'desc',
-    records: [
-      {
-        id: '1',
-        sn: 'SN123456789',
-        licensePlate: '粤B88888',
-        userPhone: '138****0001',
-        repairDate: '2025-12-25 15:30',
-        status: '维修完成',
-        statusType: 'success',
-        faultDescription: '空调不制冷，检查为压缩机启动电容损坏',
-        location: '广东省深圳市南山区某街道',
-        beforeImages: ['https://via.placeholder.com/150'],
-        afterImages: ['https://via.placeholder.com/150'],
-        expanded: false
-      },
-      {
-        id: '2',
-        sn: 'SN987654321',
-        licensePlate: '粤A66666',
-        userPhone: '139****2222',
-        repairDate: '2025-12-26 11:15',
-        status: '配件申请中',
-        statusType: 'warning',
-        faultDescription: '显示屏报E5故障，需更换主板',
-        location: '广东省广州市天河区某中心',
-        beforeImages: ['https://via.placeholder.com/150', 'https://via.placeholder.com/150'],
-        afterImages: [],
-        expanded: false
-      }
-    ],
-    filteredRecords: []
+    records: [],
+    filteredRecords: [],
+    loading: false
   },
 
   onLoad(options) {
-    this.filterRecords();
+    this.fetchRecords();
+  },
+
+  onPullDownRefresh() {
+    this.fetchRecords().then(() => {
+      wx.stopPullDownRefresh();
+    });
+  },
+
+  async fetchRecords() {
+    this.setData({ loading: true });
+    wx.showLoading({ title: '加载中...' });
+    try {
+      const res = await repairApi.getRepairRecordList();
+      if (res && (res.code === 200 || res.code === 0)) {
+        const records = (res.rows || []).map(item => {
+          let params = {};
+          try {
+            params = typeof item.params === 'string' ? JSON.parse(item.params) : (item.params || {});
+          } catch (e) { console.error("Parse params failed", e); }
+
+          return {
+            id: item.id,
+            sn: item.sn,
+            licensePlate: item.customerPlate || '未知车牌',
+            userPhone: item.customerPhone || '未知手机',
+            repairDate: item.repairTime ? item.repairTime.replace('T', ' ').substring(0, 16) : '',
+            status: '已维修',
+            statusType: 'success',
+            faultDescription: item.faultDescription || '无说明',
+            location: params.address || '未知地点',
+            beforeImages: item.beforeRepairPhoto ? item.beforeRepairPhoto.split(',') : [],
+            afterImages: item.afterRepairPhoto ? item.afterRepairPhoto.split(',') : [],
+            expanded: false
+          };
+        });
+        this.setData({ records }, () => {
+          this.filterRecords();
+        });
+      } else {
+        throw new Error(res.msg || '获取记录失败');
+      }
+    } catch (err) {
+      console.error(err);
+      wx.showToast({ title: err.message || '加载失败', icon: 'none' });
+    } finally {
+      this.setData({ loading: false });
+      wx.hideLoading();
+    }
   },
 
   onSearch(e) {
@@ -72,12 +93,12 @@ Page({
 
     let filtered = records.filter(item => {
       const matchKeyword = !searchQuery ||
-        item.sn.toLowerCase().includes(searchQuery) ||
-        item.licensePlate.toLowerCase().includes(searchQuery) ||
-        item.userPhone.toLowerCase().includes(searchQuery) ||
-        item.faultDescription.toLowerCase().includes(searchQuery);
+        (item.sn && item.sn.toLowerCase().includes(searchQuery)) ||
+        (item.licensePlate && item.licensePlate.toLowerCase().includes(searchQuery)) ||
+        (item.userPhone && item.userPhone.toLowerCase().includes(searchQuery)) ||
+        (item.faultDescription && item.faultDescription.toLowerCase().includes(searchQuery));
 
-      const matchDate = !filterDate || item.repairDate.startsWith(filterDate);
+      const matchDate = !filterDate || (item.repairDate && item.repairDate.startsWith(filterDate));
 
       return matchKeyword && matchDate;
     });

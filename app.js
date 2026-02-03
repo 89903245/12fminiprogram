@@ -17,6 +17,35 @@ App({
     this.getSystemInfo();
 
     this.getUser()
+
+    this.getUpdate()
+  },
+
+  getUpdate(){
+    const updateManager = wx.getUpdateManager();
+    updateManager.onCheckForUpdate(function (res) {
+      console.log("检查版本更新。。。")
+      // 请求完新版本信息的回调
+      console.log(res.hasUpdate)
+    })
+    
+    updateManager.onUpdateReady(function () {
+      wx.showModal({
+        title: '更新提示',
+        content: '新版本已经准备好，是否重启应用？',
+        success: function (res) {
+          if (res.confirm) {
+            // 新的版本已经下载好，调用 applyUpdate 应用新版本并重启
+            updateManager.applyUpdate()
+          }
+        }
+      })
+    })
+    
+    updateManager.onUpdateFailed(function () {
+      // 新版本下载失败
+    })
+
   },
 
   //通过缓存获取用户信息
@@ -61,9 +90,8 @@ App({
   //api通用方法，登陆单独使用request请求，修改测试环境注意
   async apiRequest(api, method = 'GET', data = {}, contentType = 'application/json') {
     return new Promise((resolve, reject) => {
-      const baseURL = "https://api.12f.tech"
-      // const baseURL = 'http://127.0.0.1:8080'
-      // const baseURL = "http://192.168.20.7:8080"
+      // const baseURL = "https://api.12f.tech"
+      const baseURL = 'http://127.0.0.1:8080'
       wx.request({
         url: baseURL + api,
         method: method,

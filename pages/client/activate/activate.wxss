@@ -257,6 +257,22 @@ page {
   margin-top: -2rpx;
 }
 
+/* 错误提示样式 */
+.group-error {
+  border-bottom-color: #F44336 !important;
+}
+
+.group-error .form-label text {
+  color: #F44336;
+}
+
+.error-msg {
+  font-size: 22rpx;
+  color: #F44336;
+  margin-top: 8rpx;
+  padding-left: 10rpx;
+}
+
 /* 提交区域 */
 .submit-area {
   margin-top: 40rpx;
@@ -265,20 +281,13 @@ page {
 
 .btn-submit {
   background: #1976D2;
-  color: #FFFFFF !important;
+  color: #FFFFFF;
   font-size: 32rpx;
   font-weight: 600;
   height: 88rpx;
+  line-height: 88rpx;
   border-radius: 44rpx;
   box-shadow: 0 8rpx 20rpx rgba(25, 118, 210, 0.3);
-  border: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  line-height: normal;
-}
-
-.btn-submit::after {
   border: none;
 }
 
@@ -299,11 +308,6 @@ page {
   opacity: 1;
 }
 
-.btn-submit[disabled] text {
-  color: #FFFFFF;
-  opacity: 0.8;
-}
-
 .agreement-tips {
   text-align: center;
   font-size: 24rpx;
@@ -316,65 +320,23 @@ page {
   display: inline;
 }
 
-/* 地理位置验证结果卡片 */
-.location-verify-card {
-  background: linear-gradient(135deg, #52c41a 0%, #73d13d 100%);
-  border-radius: 20rpx;
-  padding: 30rpx;
-  margin: 30rpx 0;
-  box-shadow: 0 4rpx 20rpx rgba(82, 196, 26, 0.3);
-}.verify-header {
-  display: flex;
-  align-items: center;
-  margin-bottom: 20rpx;
-}.verify-icon {
-  width: 48rpx;
-  height: 48rpx;
+.btn-add4g {
   background: #FFFFFF;
-  border-radius: 50%;
+  color: #1976D2;
+  font-size: 32rpx;
+  font-weight: 600;
+  height: 88rpx;
+  line-height: 88rpx;
+  border-radius: 44rpx;
+  border: 2rpx solid #1976D2;
+  margin-top: 30rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 32rpx;
-  color: #52c41a;
-  font-weight: bold;
-  margin-right: 16rpx;
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.05);
 }
 
-.verify-title {
-  font-size: 32rpx;
-  font-weight: 600;
-  color: #FFFFFF;
+.btn-add4g::after {
+  border: none;
 }
 
-.verify-info {
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 12rpx;
-  padding: 20rpx;
-}
-
-.info-item {
-  display: flex;
-  align-items: center;
-  margin-bottom: 12rpx;
-  font-size: 28rpx;
-}
-
-.info-item:last-child {
-  margin-bottom: 0;
-}
-
-.info-label {
-  color: rgba(255, 255, 255, 0.9);
-  margin-right: 12rpx;
-}
-
-.info-value {
-  color: #FFFFFF;
-  font-weight: 600;
-}
-
-.info-value.highlight {
-  color: #FFD700;
-  font-size: 32rpx;
-}

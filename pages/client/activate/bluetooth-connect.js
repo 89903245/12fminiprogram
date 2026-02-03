@@ -26,36 +26,10 @@ Page({
 
   onLoad() {
     console.log('[蓝牙激活] 页面加载');
+    setTimeout(() => {
+      this.startBluetoothDiscovery();
+    }, 500);
     
-    // 从全局变量读取激活参数
-    const activationParams = app.globalData.activationParams;
-    if (activationParams && activationParams.activationMode) {
-      console.log('[蓝牙激活] 读取激活参数:', activationParams);
-      this.setData({
-        activationSn: activationParams.sn || '',
-        activationLocation: {
-          latitude: parseFloat(activationParams.latitude) || 0,
-          longitude: parseFloat(activationParams.longitude) || 0
-        }
-      });
-      
-      // 清除全局变量
-      app.globalData.activationParams = null;
-      
-      // 自动开始搜索蓝牙设备
-      setTimeout(() => {
-        this.startBluetoothDiscovery();
-      }, 500);
-    } else {
-      console.error('[蓝牙激活] 未找到激活参数，返回上一页');
-      wx.showToast({
-        title: '参数错误',
-        icon: 'none'
-      });
-      setTimeout(() => {
-        wx.navigateBack();
-      }, 1500);
-    }
   },
 
   onHide() {
@@ -247,8 +221,7 @@ Page({
     wx.closeBluetoothAdapter();
     this.startBluetoothDiscovery();
   },
-
-
+  
   connectToBluetooth(e) {
     const deviceId = e.currentTarget.dataset.id;
     const device = this.data.bluetoothDevices.find(d => d.deviceId === deviceId);

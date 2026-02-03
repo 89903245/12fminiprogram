@@ -73,7 +73,7 @@
   </view>
 
   <!-- 远程遥控界面 -->
-  <view class="section remote-control-section">
+  <view class="section remote-control-section" style="transform: scale({{scaleFactor}}); transform-origin: top center; min-height: {{containerHeight}};">
     
     <!-- 新的综合头部栏 -->
     <view class="remote-header">
@@ -142,11 +142,11 @@
                   </view>
                   <view class="info-row">
                     <text class="info-label">连接方式：</text>
-                    <text class="info-value">{{item.connectionType === '4g' ? '4G' : item.connectionType === 'bluetooth' ? '蓝牙' : item.connectionType}}</text>
+                    <text class="info-value">{{item.connectionType==='bluetooth'? '蓝牙连接':'4G'}}</text>
                   </view>
                 </view>
-                <!-- 4. 取消配对按钮 -->
-                <view class="device-action-btn-red" catchtap="onUnpairDevice" data-index="{{index}}" data-item="{{item}}" wx:if="{{item.connectionType === 'bluetooth'}}">
+                <!-- 4. 取消配对/解绑按钮 -->
+                <view class="device-action-btn-red" catchtap="onUnpairDevice" data-index="{{index}}" data-item="{{item}}">
                     <text class="delete-icon">×</text>
                   </view>
               </view>
@@ -186,7 +186,7 @@
       <view class="display-row">
         <view class="display-item">
           <text class="display-label">开机状态</text>
-          <text class="display-value {{deviceStatus.ps === 1 ? 'active' : ''}}">{{deviceStatus.ps === 1 ? '开' : '关'}}</text>
+          <text class="display-value {{deviceStatus.ps === 1 ? 'active' : ''}}">{{deviceStatus.ps === 1 ? '打开' : '关闭'}}</text>
         </view>
         <view class="display-item">
           <text class="display-label">信号</text>
@@ -202,19 +202,23 @@
             </block>
           </view>
         </view>
-        <view class="display-item">
+        <view class="display-item fault-status" >
+          <text class="display-label-mini" >故障码</text>
+          <text class="display-value fault-code {{deviceStatus.err > 0 ? 'error' : 'nomal'}}">{{deviceStatus.err > 0 ? 'E' + deviceStatus.err : '--'}}</text>
+        </view>
+        <!-- <view class="display-item">
           <text class="display-label">设备状态</text>
           <text class="display-value nomal" wx:if="{{deviceStatus.online}}">在线</text>
           <text class="display-value" wx:else>离线</text>
-        </view>
+        </view> -->
       </view>
 
       <!-- 中间：核心显示 (温度 & 模式) -->
       <view class="display-main">
         <!-- 左侧：故障码显示 -->
-        <view class="display-item fault-status">
-          <text class="display-label-mini">故障码</text>
-          <text class="display-value fault-code {{deviceStatus.err > 0 ? 'error' : 'nomal'}}">{{deviceStatus.err > 0 ? 'E' + deviceStatus.err : '--'}}</text>
+        <view class="display-item">
+          <text class="display-label">风速</text>
+          <text class="display-value">{{deviceStatus.fs ? deviceStatus.fs + '档' : '--'}}</text>
         </view>
         <view class="display-item temp-display">
           <text class="temp-value">{{deviceStatus.temp ? deviceStatus.temp / 10 : '--'}}</text>
@@ -227,10 +231,7 @@
 
       <!-- 第三行：环境信息 -->
       <view class="display-row">
-        <view class="display-item">
-          <text class="display-label">风速</text>
-          <text class="display-value">{{deviceStatus.fs ? deviceStatus.fs + '档' : '--'}}</text>
-        </view>
+
         <view class="display-item">
           <text class="display-label">出风温度</text>
           <text class="display-value">{{ deviceStatus.ot ? (deviceStatus.ot === 999 ? 'SHr' : (deviceStatus.ot === 254 ? 'SHr':(deviceStatus.ot === 255 ? 'OPE' : (deviceStatus.ot - 50 + '°C')))) : '--'}}</text>
@@ -239,37 +240,33 @@
           <text class="display-label">进风温度</text>
           <text class="display-value">{{ deviceStatus.it ? (deviceStatus.it === 999 ? 'SHr' : (deviceStatus.it === 254 ? 'SHr':(deviceStatus.it === 255 ? 'OPE' : (deviceStatus.it - 50 + '°C')))) : '--'}}</text>
         </view>
-      </view>
-
-      <!-- 第四行：更多状态 -->
-      <view class="display-row">
-        <view class="display-item">
-          <text class="display-label">上下摆风</text>
-          <text class="display-value {{deviceStatus.sxbf === 1 ? 'active' : ''}}">{{deviceStatus.sxbf === 1 ? '开' : '关'}}</text>
-        </view>
-        <view class="display-item">
-          <text class="display-label">左右摆风</text>
-          <text class="display-value {{deviceStatus.zybf === 1 ? 'active' : ''}}">{{deviceStatus.zybf === 1 ? '开' : '关'}}</text>
-        </view>
         <view class="display-item">
           <text class="display-label">电压</text>
           <text class="display-value">{{deviceStatus.bv ? deviceStatus.bv / 10 : '--'}}V</text>
         </view>
       </view>
 
-      <!-- 第五行：扩展功能状态 -->
-      <view class="display-row">
-        <view class="display-item">
-          <text class="display-label">照明灯</text>
-          <text class="display-value {{deviceStatus.light === 1 ? 'active' : ''}}">{{deviceStatus.light === 1 ? '开' : '关'}}</text>
+      <!-- 第四行：功能状态图标化 (Consolidated Status Icons) -->
+      <view class="display-row status-icons-row">
+        <!-- 上下摆风 -->
+        <view class="status-icon-item" title="上下摆风">
+          <image class="status-icon-img {{deviceStatus.sxbf === 1 ? 'status-active' : 'status-inactive'}}" src="/images/icons/uptodown.png" mode="aspectFit"></image>
         </view>
-        <view class="display-item">
-          <text class="display-label">氛围灯</text>
-          <text class="display-value {{deviceStatus.fl >= 1 ? 'active' : ''}}">{{deviceStatus.fl >= 1 ? '开' : '关'}}</text>
+        <!-- 左右摆风 -->
+        <view class="status-icon-item" title="左右摆风">
+          <image class="status-icon-img {{deviceStatus.zybf === 1 ? 'status-active' : 'status-inactive'}}" src="/images/icons/sidetoside.png" mode="aspectFit"></image>
         </view>
-        <view class="display-item">
-          <text class="display-label">负离子</text>
-          <text class="display-value {{deviceStatus.fu === 1 ? 'active' : ''}}">{{deviceStatus.fu === 1 ? '开' : '关'}}</text>
+        <!-- 照明灯 -->
+        <view class="status-icon-item" title="照明灯">
+          <image class="status-icon-img {{deviceStatus.light === 1 ? 'status-active' : 'status-inactive'}}" src="/images/icons/light_on.png" mode="aspectFit"></image>
+        </view>
+        <!-- 氛围灯 -->
+        <view class="status-icon-item" title="氛围灯">
+          <image class="status-icon-img {{deviceStatus.fl >= 1 ? 'status-active' : 'status-inactive'}}" src="/images/icons/sun.png" mode="aspectFit"></image>
+        </view>
+        <!-- 负离子 -->
+        <view class="status-icon-item" title="负离子">
+          <image class="status-icon-img {{deviceStatus.fu === 1 ? 'status-active' : 'status-inactive'}}" src="/images/icons/fu.png" mode="aspectFit"></image>
         </view>
       </view>
     </view>
@@ -439,7 +436,7 @@
         </view>
 
         <!-- 4. 定时 (Existing) -->
-        <view class="func-btn-wrapper" bindtap="timerTest">
+        <view class="func-btn-wrapper" bindtap="setTimer">
           <view class="func-btn circle {{deviceStatus.ps === 1 && deviceStatus.timer ? 'active' : ''}}" >
             <image class="func-icon-img" src="/images/icons/clock.png" mode="aspectFit"></image>
           </view>
@@ -506,8 +503,10 @@
             <image class="bt-icon" src="/images/icons/bluetooth.png" mode="aspectFit"></image>
             <view class="bt-info">
               <text class="bt-name">{{item.name || item.localName || '未知设备'}}</text>
-              <text class="bt-rssi">信号强度: {{item.rssi || item.RSSI || 0}} dBm</text>
+              <text class="bt-id">{{item.deviceId}}</text>
+              <text class="bt-id">{{item.advertisServiceUUIDs}}</text>
             </view>
+            <!-- <text class="bt-rssi">信号: {{item.RSSI}}</text> -->
           </view>
         </block>
         <view wx:elif="{{!isSearchingBluetooth}}" class="no-bt-devices">

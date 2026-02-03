@@ -1,4 +1,5 @@
 {
-  "navigationBarTitleText": "维修记录查询",
+  "navigationBarTitleText": "维修记录",
+  "enablePullDownRefresh": true,
   "usingComponents": {}
 }

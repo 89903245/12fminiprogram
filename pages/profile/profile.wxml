@@ -2,7 +2,7 @@
 <scroll-view scroll-y="true" class="page-scroll">
   <view class="container">
     <!-- 头部用户信息 -->
-    <view class="user-header" bindtap="{{!hasUserInfo ? 'onGoLogin' : ''}}">
+    <view class="user-header {{userInfo.userRole === '普通用户' ? 'user-mode' : ''}}" bindtap="{{!hasUserInfo ? 'onGoLogin' : ''}}">
       <view class="user-info-row">
         <image class="avatar" src="{{userInfo.userRole==='维修工'?'/images/icons/worker.png' : '/images/icons/user.png'}}" mode="aspectFill"></image>
         <view class="info-col">
@@ -16,7 +16,7 @@
           </block>
         </view>
       </view>
-      <!-- <view class="arrow"></view> -->
+      <image class="header-bg-icon" src="{{userInfo.userRole==='维修工'?'/images/icons/worker.png' : '/images/icons/user.png'}}" mode="aspectFit"></image>
     </view>
 
     <view class='menu-group'>
@@ -44,14 +44,14 @@
         <text class="menu-text">报修记录</text>
         <view class="arrow"></view>
       </view>
+      <view class="menu-item" hover-class="menu-item-hover" bind:tap="goMyInventory" wx:if="{{userInfo.userRole === '维修工'}}">
+        <image class="menu-icon" src="/images/icons/desk.png"></image>
+        <text class="menu-text">我的库存</text>
+        <view class="arrow"></view>
+      </view>
       <view class="menu-item" hover-class="menu-item-hover" bind:tap="goActivateLog" wx:if="{{userInfo.userRole === '维修工'}}">
         <image class="menu-icon" src="/images/icons/note.png"></image>
         <text class="menu-text">安装记录</text>
-        <view class="arrow"></view>
-      </view>
-      <view class="menu-item" hover-class="menu-item-hover" bind:tap="goMyInventory" wx:if="{{userInfo.userRole === '维修工'}}">
-        <image class="menu-icon" src="/images/icons/note.png"></image>
-        <text class="menu-text">我的库存</text>
         <view class="arrow"></view>
       </view>
       <view class="menu-item" hover-class="menu-item-hover" bind:tap="goRepairLog"  wx:if="{{userInfo.userRole === '维修工'}}">
@@ -72,25 +72,24 @@
     </view>
 
     <view class="menu-group">
-      <view class="menu-item" hover-class="menu-item-hover" bindtap="goBluetoothActivate" wx:if="{{userInfo.userRole === '普通用户'}}">
-        <image class="menu-icon" src="/images/icons/bluetooth.png"></image>
-        <text class="menu-text">蓝牙激活</text>
-        <view class="arrow"></view>
-      </view>
-      <view class="menu-item" hover-class="menu-item-hover" bindtap="">
+      <view class="menu-item" hover-class="menu-item-hover" bindtap="goReport">
         <image class="menu-icon" src="/images/icons/kefu.png"></image>
         <text class="menu-text">联系客服</text>
         <view class="arrow"></view>
       </view>
-      <view class="menu-item" hover-class="menu-item-hover" bindtap="goUpdate">
-        <image class="menu-icon" src="/images/icons/Wrench.png"></image>
-        <text class="menu-text">检查升级</text>
+      <view class="menu-item" hover-class="menu-item-hover" bindtap="goUpdate" wx:if="{{hasUserInfo}}">
+        <image class="menu-icon" src="/images/icons/wrench.png"></image>
+        <text class="menu-text">设备远程升级</text>
+        <view class="arrow"></view>
+      </view>
+      <view class="menu-item" hover-class="menu-item-hover" bindtap="goBluetoothActivate" wx:if="{{hasUserInfo}}">
+        <image class="menu-icon" src="/images/icons/wrench.png"></image>
+        <text class="menu-text">蓝牙激活</text>
         <view class="arrow"></view>
       </view>
     </view>
     <!-- 设置/退出组 -->
     <view class="menu-group">
-
       <view class="menu-item" hover-class="menu-item-hover" bindtap="handleLogout" wx:if="{{hasUserInfo}}">
         <image class="menu-icon" src="/images/icons/out.png"></image>
         <text class="menu-text">退出登录</text>

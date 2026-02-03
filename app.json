@@ -18,7 +18,8 @@
     "pages/client/issuesLog/issuesLog",
     "pages/client/devices/devices",
     "pages/login/dealer/dealer",
-    "pages/profile/update/update"
+    "pages/profile/update/update",
+    "pages/client/add4g/add4g"
   ],
   "window": {
     "backgroundTextStyle": "light",

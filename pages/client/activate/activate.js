@@ -16,19 +16,10 @@ Page({
     canSubmit: false,
     isSubmitting: false,
     location: null, // 存储定位信息
-    connectionType: '4g', // 连接方式：'4g' 或 'bluetooth'
-    
-    // 蓝牙激活相关
-    isVerifying: false, // 是否正在验证
-    locationVerified: false // 地理位置是否验证通过
+    snError: ''
   },
 
-  onLoad(options) {
-    // 接收连接方式参数
-    const connectionType = options.connectionType || '4g';
-    this.setData({
-      connectionType: connectionType
-    });
+  onLoad() {
     this.initPage();
   },
 
@@ -58,34 +49,27 @@ Page({
     this.checkCanSubmit();
   },
 
-  // 获取位置信息（返回Promise）
-  async getCurrentLocation() {
-    return new Promise((resolve, reject) => {
-      wx.getLocation({
-        type: 'gcj02',
-        success: (res) => {
-          console.log('定位成功:', res);
-          this.setData({
-            location: {
-              latitude: res.latitude,
-              longitude: res.longitude,
-              timestamp: new Date().toISOString()
-            }
-          });
-          resolve();
-        },
-        fail: (err) => {
-          console.error('定位失败:', err);
-          wx.showModal({
-            title: '定位失败',
-            content: '请授权位置信息以便进行地理位置验证',
-            showCancel: false,
-            success: () => {
-              reject(err);
-            }
-          });
-        }
-      });
+  // 获取位置信息
+  getCurrentLocation() {
+    wx.getLocation({
+      type: 'gcj02',
+      success: (res) => {
+        console.log('定位成功:', res);
+        this.setData({
+          location: {
+            latitude: res.latitude,
+            longitude: res.longitude,
+            timestamp: new Date().toISOString() // 记录定位时间
+          }
+        });
+      },
+      fail: (err) => {
+        console.error('定位失败:', err);
+        wx.showToast({
+          title: '请授权位置信息以便记录安装地点',
+          icon: 'none'
+        });
+      }
     });
   },
 
@@ -207,17 +191,15 @@ Page({
   // 验证表单
   checkCanSubmit() {
     const { formData } = this.data;
-    const phoneRegex = /^1[3-9]\d{9}$/;
+    const snRegex = /^\d{6}MO\d{14}$/;
+    const sn = formData.productCode.trim();
 
-    const isValid =
-      formData.productCode.trim() !== ''
-    // formData.licensePlate.trim() !== '' &&
-    // phoneRegex.test(formData.userPhone) &&
-    // phoneRegex.test(formData.installerPhone)
-    // formData.processImages.length < 0 &&
-    // formData.finishImages.length < 0;
+    const isSnValid = !sn || snRegex.test(sn);
 
-    this.setData({ canSubmit: isValid });
+    this.setData({
+      snError: isSnValid ? '' : '格式错误: 6位数字+MO+14位数字',
+      canSubmit: snRegex.test(sn)
+    });
   },
 
   // 上传多张图片到云存储
@@ -235,138 +217,18 @@ Page({
 
   // 提交表单
   async onSubmit() {
-    if (!this.data.canSubmit) {
-      wx.showToast({ title: '请输入机器码', icon: 'none' });
-      return;
-    }
-
-    // 蓝牙激活模式：先验证地理位置
-    if (this.data.connectionType === 'bluetooth') {
-      // 如果已经验证通过，跳转到蓝牙连接页面
-      if (this.data.locationVerified) {
-        this.goToBluetoothConnection();
-        return;
-      }
-      // 否则进行验证
-      await this.verifyLocationForBluetooth();
-    } else {
-      // 4G激活模式：直接提交
-      this.startSubmit();
-    }
-  },
-
-  // 蓝牙激活：验证地理位置
-  async verifyLocationForBluetooth() {
-    if (this.data.isVerifying) return;
-
-    this.setData({ isVerifying: true });
-    wx.showLoading({ title: '正在验证...' });
-
-    try {
-      // 1. 获取地理位置
-      await this.getCurrentLocation();
-
-      if (!this.data.location) {
-        throw new Error('获取位置信息失败，请重试');
-      }
-
-      // 2. 调用API验证地理位置
-      const queryParams = {
-        sn: this.data.formData.productCode,
-        longitude: this.data.location.longitude,
-        latitude: this.data.location.latitude,
-        btName: '' // 蓝牙名称默认为空
-      };
-
-      const queryString = Object.keys(queryParams)
-        .map(key => `${key}=${encodeURIComponent(queryParams[key])}`)
-        .join('&');
-
-      const result = await app.apiRequest(`/pro/btActive/activate?${queryString}`, 'POST', {});
-
-      console.log('蓝牙激活验证结果:', result);
-
-      // 调试模式：只要 code=200 就验证通过
-      const isSuccess = result && (result.code === 0 || result.code === 200);
-
-      if (isSuccess) {
-        this.setData({
-          locationVerified: true,
-          showLocationVerify: false, // 不再显示验证结果卡片
-          isVerifying: false
-        });
-
-        wx.hideLoading();
-        wx.showToast({
-          title: '验证通过',
-          icon: 'success',
-          duration: 2000
-        });
-      } else {
-        // 验证失败
-        wx.hideLoading();
-        this.setData({ isVerifying: false });
-        
-        wx.showModal({
-          title: '激活失败',
-          content: '区域不匹配',
-          showCancel: false,
-          confirmText: '知道了'
-        });
-      }
-    } catch (error) {
-      wx.hideLoading();
-      this.setData({ isVerifying: false });
-      console.error('验证失败:', error);
-      
-      wx.showModal({
-        title: '激活失败',
-        content: '区域不匹配',
-        showCancel: false,
-        confirmText: '知道了'
-      });
-    }
-  },
-
-  // 跳转到蓝牙连接页面
-  goToBluetoothConnection() {
-    if (!this.data.location) {
-      wx.showToast({
-        title: '位置信息缺失，请重新验证',
-        icon: 'none'
-      });
-      return;
-    }
-
-    // 将激活信息存储到全局变量
-    const activationParams = {
-      activationMode: true,
-      sn: this.data.formData.productCode,
-      latitude: this.data.location.latitude,
-      longitude: this.data.location.longitude
-    };
-
-    app.globalData.activationParams = activationParams;
-    console.log('[goToBluetoothConnection] 参数已存储:', activationParams);
-
-    // 跳转到蓝牙连接页面
-    wx.navigateTo({
-      url: '/pages/client/activate/bluetooth-connect',
-      success: () => {
-        console.log('[goToBluetoothConnection] 跳转成功');
-      },
-      fail: (err) => {
-        console.error('[goToBluetoothConnection] 跳转失败:', err);
-        app.globalData.activationParams = null;
-        wx.showToast({
-          title: '跳转失败，请重试',
-          icon: 'none'
-        });
-      }
-    });
+    if (!this.data.canSubmit) return;
+    this.startSubmit();
   },
 
   async startSubmit() {
+    const snRegex = /^\d{6}MO\d{14}$/;
+    const sn = this.data.formData.productCode.trim();
+    if (!snRegex.test(sn)) {
+      wx.showToast({ title: 'SN码格式错误，应为6位数字+MO+14位数字', icon: 'none', duration: 3000 });
+      return;
+    }
+
     this.setData({ isSubmitting: true });
     wx.showLoading({ title: '正在激活...' });
 
@@ -402,5 +264,12 @@ Page({
     } finally {
       this.setData({ isSubmitting: false });
     }
+  },
+
+  // 跳转到加装4G模块界面
+  onAdd4GModule() {
+    wx.redirectTo({
+      url: '/pages/client/add4g/add4g'
+    });
   }
 })

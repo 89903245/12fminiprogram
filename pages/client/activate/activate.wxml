@@ -20,7 +20,7 @@
       <view class="card-title">产品信息</view>
       
       <!-- 产品码 -->
-      <view class="form-group">
+      <view class="form-group {{snError ? 'group-error' : ''}}">
         <view class="form-label">
           <text>产品序列号</text>
           <text class="required-mark">*</text>
@@ -38,6 +38,7 @@
             <image class="scan-icon-img" src="/images/icons/scan.png" mode="aspectFit"></image>
           </button>
         </view>
+        <view class="error-msg" wx:if="{{snError}}">{{snError}}</view>
       </view>
     </view>
 
@@ -55,6 +56,13 @@
           {{isVerifying ? '验证中...' : (locationVerified ? '去连接蓝牙' : '确认激活')}}
         </block>
         <block wx:else>{{isSubmitting ? '提交中...' : '确认激活'}}</block>
+      </button>
+      <button 
+        class="btn-add4g" 
+        hover-class="btn-hover"
+        bindtap="onAdd4GModule"
+      >
+        加装4G模块
       </button>
       <view class="agreement-tips">
         <text wx:if="{{connectionType === 'bluetooth'}}">激活前将验证您的地理位置</text>

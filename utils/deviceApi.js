@@ -36,19 +36,32 @@ function setDeviceDesiredProperty(deviceName, deviceProperty) {
     return app.apiRequest(`/onenet/device/set-desired-property/${deviceName}`, 'POST', deviceProperty);
 }
 
-//用户解绑
-// function unbindDevice(deviceName){
-//   return app.apiRequest('/pro/banding/unbind','GET',deviceName);
-// }
-
-//获取用户绑定设备信息
-function getUserActiveDevice(){
-  return app.apiRequest('/pro/banding/my','GET');
+/**
+ * 绑定4G模块设备
+ */
+function bind4GDevice(sn, imei) {
+    return app.apiRequest('/pro/banding', 'POST', { sn, imei });
 }
 
-//解绑4G设备
-function unbindDevice(sn){
-  return app.apiRequest('/pro/banding/unbind','POST', {sn: sn});
+/**
+ * 激活设备
+ */
+function activateDevice(sn) {
+    return app.apiRequest('/pro/banding/bind', 'POST', { sn });
+}
+
+/**
+ * 获取用户绑定设备信息
+ */
+function getUserActiveDevice() {
+    return app.apiRequest('/pro/banding/my', 'GET');
+}
+
+/**
+ * 解绑设备
+ */
+function unbind4GDevice(sn) {
+    return app.apiRequest(`/pro/banding/unbind/bySn?sn=${sn}`, 'POST');
 }
 
 module.exports = {
@@ -56,5 +69,7 @@ module.exports = {
     getDevicePropertyDetail,
     setDeviceDesiredProperty,
     getUserActiveDevice,
-    unbindDevice
+    bind4GDevice,
+    activateDevice,
+    unbind4GDevice
 };
