@@ -300,22 +300,22 @@ Page({
       const beforeImageRes = await this.uploadImages(this.data.formData.beforeImages);
       const afterImageRes = await this.uploadImages(this.data.formData.afterImages);
 
-      const beforeImgsUrl = beforeImageRes.map(r => r.url);
-      const afterImgsUrl = afterImageRes.map(r => r.url);
-
       // 2. 准备提交数据
       const { location } = this.data;
       const submitData = {
-        productSn: eventData.productSn || this.data.formData.productCode,
-        description: eventData.description || this.data.formData.description,
-        driverPhone: eventData.driverPhone || this.data.formData.userPhone,
-        licensePlate: eventData.licensePlate || this.data.formData.licensePlate,
-        customerPhone: this.data.formData.workerPhone, // 维修工手机号
-        beforeRepairPhotos: beforeImgsUrl.join(','),
-        afterRepairPhotos: afterImgsUrl.join(','),
-        latitude: location ? location.latitude : null,
-        longitude: location ? location.longitude : null,
-        address: location ? location.address : ''
+        sn: eventData.productSn || this.data.formData.productCode,
+        faultDescription: eventData.description || this.data.formData.description,
+        customerPhone: eventData.driverPhone || this.data.formData.userPhone,
+        customerPlate: eventData.licensePlate || this.data.formData.licensePlate,
+        beforeRepairPhoto: beforeImageRes.join(','),
+        afterRepairPhoto: afterImageRes.join(','),
+        repairTime: new Date().toISOString(),
+        params: {
+          latitude: location ? location.latitude : null,
+          longitude: location ? location.longitude : null,
+          address: location ? location.address : '',
+          workerPhone: this.data.formData.workerPhone // Keep worker phone in params if needed
+        }
       };
 
       const result = await formAPI.uploadMaintenanceForm(submitData);

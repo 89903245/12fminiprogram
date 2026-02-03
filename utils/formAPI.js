@@ -2,9 +2,13 @@ const app = getApp();
 const FormData = require('./formdata.js');
 
 //上传图片文件
-async function uploadImg(data) {
+async function uploadImg(path) {
+  const FormData = require('./formdata.js');
+  let formData = new FormData();
+  formData.appendFile('file', path);
+  let data = formData.getData();
   const res = await app.apiRequest("/resource/oss/upload", "POST", data.buffer, data.contentType);
-  return res.data;
+  return res.url || (res.data && res.data.url) || res.data; // Adjust based on actual API response
 }
 
 // Helper to convert object to FormData payload
@@ -31,7 +35,7 @@ function getInstallList() {
 
 //上传维修信息
 function uploadMaintenanceForm(formData) {
-  return sendMultipartRequest('/pro/maintenanceRecord', formData);
+  return app.apiRequest('/pro/repairRecord', 'POST', formData);
 }
 
 //获取维修列表
@@ -46,7 +50,7 @@ function userBindDevice() {
 
 // 提交故障报修 (Client)
 function uploadIssueForm(formData) {
-  return sendMultipartRequest('/pro/repair', formData);
+  return app.apiRequest('/pro/repairRecord', 'POST', formData);
 }
 
 //用户激活设备列表
