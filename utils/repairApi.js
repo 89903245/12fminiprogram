@@ -42,11 +42,59 @@ function deleteRepairRecord(ids) {
     return app.apiRequest(`/pro/repairRecord/${ids}`, 'DELETE');
 }
 
+/**
+ * 查询维修手册列表
+ */
+function getRepairManualList(params = {}) {
+    return app.apiRequest('/pro/repairManual/list', 'GET', params);
+}
+
+/**
+ * 获取维修手册详细信息
+ */
+function getRepairManualDetail(id) {
+    return app.apiRequest(`/pro/repairManual/${id}`, 'GET');
+}
+
+/**
+ * 新增维修手册
+ */
+function addRepairManual(data) {
+    return app.apiRequest('/pro/repairManual', 'POST', data);
+}
+
+/**
+ * 修改维修手册
+ */
+function updateRepairManual(data) {
+    return app.apiRequest('/pro/repairManual', 'PUT', data);
+}
+
+/**
+ * 删除维修手册
+ */
+function deleteRepairManual(ids) {
+    return app.apiRequest(`/pro/repairManual/${ids}`, 'DELETE');
+}
+
+/**
+ * 更新维修手册状态
+ */
+function updateRepairManualStatus(id, status) {
+    return app.apiRequest(`/pro/repairManual/status/${id}?status=${status}`, 'PUT');
+}
+
 module.exports = {
     addRepairRecord,
     updateRepairRecord,
     getRepairRecordList,
     getRepairRecordDetail,
     getRepairRecordByRecordId,
-    deleteRepairRecord
+    deleteRepairRecord,
+    getRepairManualList,
+    getRepairManualDetail,
+    addRepairManual,
+    updateRepairManual,
+    deleteRepairManual,
+    updateRepairManualStatus
 };

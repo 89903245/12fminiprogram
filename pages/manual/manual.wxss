@@ -136,7 +136,12 @@
 .dot.green { background: #10b981; }
 .dot.purple { background: #8b5cf6; }
 
-.text { font-size: 26rpx; color: #64748b; line-height: 1.6; }
+.text { 
+  font-size: 26rpx; 
+  color: #64748b; 
+  line-height: 1.6; 
+  white-space: pre-wrap;
+}
 .solution-list { display: flex; flex-direction: column; gap: 12rpx; }
 .solution-item { display: flex; font-size: 26rpx; color: #475569; }
 .num { color: var(--primary-color); font-weight: bold; margin-right: 10rpx; }

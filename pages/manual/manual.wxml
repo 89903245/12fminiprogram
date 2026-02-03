@@ -33,7 +33,7 @@
       找到 {{filteredFaultCodes.length}} 条相关结果
     </view>
     
-    <block wx:for="{{filteredFaultCodes}}" wx:key="code">
+    <block wx:for="{{filteredFaultCodes}}" wx:key="id">
       <view class="manual-card {{item.expanded ? 'expanded' : ''}}" bindtap="toggleExpand" data-index="{{index}}">
         <view class="card-header">
           <view class="code-badge">{{item.code}}</view>
@@ -69,7 +69,12 @@
             <view class="label">
               <view class="dot blue"></view>检查部位：
             </view>
-            <view class="text">{{item.checks}}</view>
+            <view class="solution-list">
+              <view class="solution-item" wx:for="{{item.checks}}" wx:for-item="check" wx:key="*this">
+                <text class="num">•</text>
+                <text class="sol-text">{{check}}</text>
+              </view>
+            </view>
           </view>
 
           <view class="info-section" wx:if="{{item.analysis}}">
@@ -79,7 +84,7 @@
             <view class="text">{{item.analysis}}</view>
           </view>
 
-          <view class="info-section">
+          <view class="info-section" wx:if="{{item.solutions.length}}">
             <view class="label">
               <view class="dot green"></view>解决方法：
             </view>
