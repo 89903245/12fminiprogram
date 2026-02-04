@@ -436,7 +436,8 @@
         </view>
 
         <!-- 4. 定时 (Existing) -->
-        <view class="func-btn-wrapper" bindtap="setTimer">
+        
+        <view class="func-btn-wrapper" bindtap="timerTest">
           <view class="func-btn circle {{deviceStatus.ps === 1 && deviceStatus.timer ? 'active' : ''}}" >
             <image class="func-icon-img" src="/images/icons/clock.png" mode="aspectFit"></image>
           </view>

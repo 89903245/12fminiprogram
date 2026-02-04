@@ -172,7 +172,7 @@ Page({
         };
 
         let userRoleNames = roles.map(i => i.roleName);
-        let displayRole = userRoleNames.includes("维修工") ? "维修工" : "用户";
+        let displayRole = userRoleNames.includes("维修工") ? "维修工" : "普通用户";
 
         const finalUserInfo = {
           ...userInfo,
