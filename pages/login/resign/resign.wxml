@@ -152,7 +152,7 @@
 
     <!-- 经销商绑定 -->
     <view class="form-card">
-      <view class="card-title">绑定经销商</view>
+      <view class="card-title">绑定经销商 (选填)</view>
       <view class="search-box">
         <input 
           class="form-input flex-1" 

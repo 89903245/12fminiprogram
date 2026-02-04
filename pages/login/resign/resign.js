@@ -222,8 +222,7 @@ Page({
       userName.trim() &&
       contactPhone.trim() &&
       storeImages.length > 0 &&
-      licenseImages.length > 0 &&
-      selectedDealer;
+      licenseImages.length > 0;
 
     this.setData({
       canSubmit: !!isValid
@@ -267,24 +266,20 @@ Page({
       const infoResult = await app.apiRequest('/pro/repairInfo/submit', 'POST', payload);
 
       if (infoResult && (infoResult.code === 200 || infoResult.code === 0)) {
-        // 4. 提交绑定申请
-        const bindUrl = `/pro/repairDealerBind/submit?dealerUserId=${this.data.selectedDealer.userId}`;
-        console.log('正在提交绑定申请，URL:', bindUrl);
-        const bindResult = await app.apiRequest(bindUrl, 'POST');
+        // 4. 提交绑定申请 (可选)
+        if (this.data.selectedDealer) {
+          const bindUrl = `/pro/repairDealerBind/submit?dealerUserId=${this.data.selectedDealer.userId}`;
+          console.log('正在提交绑定申请，URL:', bindUrl);
+          const bindResult = await app.apiRequest(bindUrl, 'POST');
 
-        if (bindResult && (bindResult.code === 200 || bindResult.code === 0)) {
-          wx.hideLoading();
-          wx.showToast({
-            title: '提交成功，请等待审核',
-            icon: 'success',
-            duration: 2000
-          });
-
-          setTimeout(() => {
-            wx.navigateBack();
-          }, 2000);
+          if (bindResult && (bindResult.code === 200 || bindResult.code === 0)) {
+            this.handleSubmitSuccess();
+          } else {
+            throw new Error(bindResult.msg || '绑定申请失败');
+          }
         } else {
-          throw new Error(bindResult.msg || '绑定申请失败');
+          // 未选择经销商，直接完成提交
+          this.handleSubmitSuccess();
         }
       } else {
         throw new Error(infoResult.msg || '信息提交失败');
@@ -299,6 +294,19 @@ Page({
       });
       this.setData({ isSubmitting: false });
     }
+  },
+
+  handleSubmitSuccess() {
+    wx.hideLoading();
+    wx.showToast({
+      title: '提交成功，请等待审核',
+      icon: 'success',
+      duration: 2000
+    });
+
+    setTimeout(() => {
+      wx.navigateBack();
+    }, 2000);
   }
 })
 
