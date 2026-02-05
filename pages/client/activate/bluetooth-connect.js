@@ -21,7 +21,8 @@ Page({
     beepCommandTimer: null,
 
     // 确认激活按钮显示
-    showConfirmActivationBtn: false
+    showConfirmActivationBtn: false,
+    preserveConnection: false // 是否在跳转时保留蓝牙连接
   },
 
   onLoad() {
@@ -33,7 +34,11 @@ Page({
   },
 
   onHide() {
-    // 页面隐藏时（如 switchTab 返回首页）必须清理，否则蜂鸣器定时器等会继续运行，导致首页连接后仍收到激活页的默认指令
+    if (this.data.preserveConnection) {
+      console.log('[蓝牙激活] 激活完成，保留蓝牙连接');
+      return;
+    }
+    // 页面隐藏时（如 switchTab 返回首页）必须清理
     this.stopSearch();
     this.stopBeepCommand();
     this.stopBluetoothDataListener();
@@ -44,6 +49,10 @@ Page({
   },
 
   onUnload() {
+    if (this.data.preserveConnection) {
+      console.log('[蓝牙激活] 激活完成，卸载页面但保留蓝牙适配器');
+      return;
+    }
     // 页面卸载时清理蓝牙资源
     this.stopSearch();
     this.stopBeepCommand();
@@ -775,11 +784,20 @@ Page({
         // 直接连接刚激活的设备：将其设为当前选中设备
         wx.setStorageSync('selectedDeviceImei', bluetoothDevice.sn);
 
+        // 停止激活页面的业务逻辑（蜂鸣和搜索），但保留物理连接
+        this.stopBeepCommand();
+        this.stopSearch();
+        this.stopBluetoothDataListener();
+
         // 重要：不在这里断开连接，而是保持连接并更新全局状态，让首页可以直接使用
         app.globalData.isBluetoothConnected = true;
         app.globalData.bleDeviceId = device.deviceId;
         app.globalData.bleServiceId = this.data.serviceId;
         app.globalData.bleWriteCharId = this.data.characteristicId;
+
+        this.setData({
+          preserveConnection: true
+        });
 
         // 返回主界面（现在已经连接）
         wx.switchTab({
