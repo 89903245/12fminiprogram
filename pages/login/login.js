@@ -107,51 +107,37 @@ Page({
       console.log('登陆code获取成功', loginRes.code);
 
       // 3. 发送登录请求
-      wx.request({
-        // url: 'https://api.12f.tech/auth/login',
-        url: 'http://127.0.0.1:8080/auth/login',
-        method: 'POST',
-        data: {
-          clientId: '2aeeae6eada0ddca866d775707cc5b11',
-          grantType: 'xcx',
-          xcxCode: loginRes.code,
-          phoneCode: phoneCode,
-          appid: 'wxa81a2077330256cf',
-          tenantId: "000000",
-          latitude: locationRes.latitude,
-          longitude: locationRes.longitude,
-          speed: locationRes.speed,
-          accuracy: locationRes.accuracy,
-          altitude: locationRes.altitude
-        },
-        success: (res) => {
-          if (res.data.code === 200) {
-            console.log("登录成功res", res);
-            wx.setStorageSync('token', 'Bearer ' + res.data.data.access_token);
-            wx.setStorageSync('clientid', '2aeeae6eada0ddca866d775707cc5b11');
+      const loginPayload = {
+        clientId: '2aeeae6eada0ddca866d775707cc5b11',
+        grantType: 'xcx',
+        xcxCode: loginRes.code,
+        phoneCode: phoneCode,
+        appid: 'wxa81a2077330256cf',
+        tenantId: "000000",
+        latitude: locationRes.latitude,
+        longitude: locationRes.longitude,
+        speed: locationRes.speed,
+        accuracy: locationRes.accuracy,
+        altitude: locationRes.altitude
+      };
 
-            // 4. 获取用户信息并跳转
-            this.getUser();
-          } else {
-            wx.showToast({
-              title: res.data.msg || '登录失败',
-              icon: 'none'
-            });
-            this.setData({ loading: false });
-          }
-        },
-        fail: err => {
-          console.error('登录请求失败', err);
-          wx.showToast({
-            title: "服务器连接失败",
-            icon: "none"
-          });
-          this.setData({ loading: false });
-        },
-        complete: () => {
-          wx.hideLoading();
-        }
-      });
+      const res = await app.apiRequest('/auth/login', 'POST', loginPayload);
+      wx.hideLoading();
+
+      if (res.code === 200) {
+        console.log("登录成功res", res);
+        wx.setStorageSync('token', 'Bearer ' + res.data.access_token);
+        wx.setStorageSync('clientid', '2aeeae6eada0ddca866d775707cc5b11');
+
+        // 4. 获取用户信息并跳转
+        this.getUser();
+      } else {
+        wx.showToast({
+          title: res.msg || '登录失败',
+          icon: 'none'
+        });
+        this.setData({ loading: false });
+      }
     } catch (error) {
       console.error('登录流程异常', error);
       this.setData({ loading: false });

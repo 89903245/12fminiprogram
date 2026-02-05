@@ -1,5 +1,6 @@
 // pages/profile/resign/resign.js
 const app = getApp();
+const formAPI = require('../../../utils/formAPI.js');
 
 Page({
 
@@ -183,34 +184,7 @@ Page({
 
   // 图片上传逻辑
   uploadFile(filePath) {
-    return new Promise((resolve, reject) => {
-      // const baseURL = "https://api.12f.tech"
-      const baseURL = "http://127.0.0.1:8080"
-      wx.uploadFile({
-        url: baseURL + '/resource/oss/upload',
-        filePath: filePath,
-        name: 'file',
-        header: {
-          'Authorization': wx.getStorageSync("token"),
-          'clientid': wx.getStorageSync("clientid")
-        },
-        success: (res) => {
-          try {
-            const data = JSON.parse(res.data);
-            if (data.code === 200 || data.code === 0) {
-              resolve(data.data.url || data.data); // 根据后端返回结构调整
-            } else {
-              reject(new Error(data.msg || '上传失败'));
-            }
-          } catch (e) {
-            reject(new Error('解析上传结果失败'));
-          }
-        },
-        fail: (err) => {
-          reject(err);
-        }
-      });
-    });
+    return formAPI.uploadImg(filePath);
   },
 
   // 检查是否可提交
