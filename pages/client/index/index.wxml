@@ -191,8 +191,18 @@
         <view class="display-item">
           <text class="display-label">信号</text>
           <view class="display-item-content">
-            <block>
+            <!-- 不在线显示红色叉号 -->
+            <block wx:if="{{!deviceStatus.online}}">
+              <text class="offline-cross">×</text>
+            </block>
+            <!-- 在线显示信号 -->
+            <block wx:else>
               <view class="display-signal-bars-small">
+                <!-- 4G标识 -->
+                <text wx:if="{{selectedDevice.connectionType === '4g'}}" class="signal-label-text">4G</text>
+                <!-- 蓝牙标识 -->
+                <image wx:if="{{selectedDevice.connectionType === 'bluetooth'}}" class="bluetooth-signal-icon" src="/images/icons/bluetooth.png" mode="aspectFit"></image>
+                
                 <view class="display-signal-bar {{deviceStatus.signalStrength >= 1 ? 'active' : ''}}"></view>
                 <view class="display-signal-bar {{deviceStatus.signalStrength >= 7 ? 'active' : ''}}"></view>
                 <view class="display-signal-bar {{deviceStatus.signalStrength >= 13 ? 'active' : ''}}"></view>

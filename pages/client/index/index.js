@@ -153,7 +153,8 @@ Page({
         connectedDevice: { deviceId: app.globalData.bleDeviceId },
         serviceId: app.globalData.bleServiceId,
         characteristicId: app.globalData.bleWriteCharId,
-        'deviceStatus.online': true
+        'deviceStatus.online': true,
+        'deviceStatus.signalStrength': 31
       }, () => {
         this.startBluetoothDataListener();
         // 刚同步过来，主动查一次状态
@@ -833,6 +834,10 @@ Page({
         if (this.data.isBluetoothConnected) {
           // this.getDeviceStatusByBluetooth();
           this.stopAllPolling();
+          this.setData({
+            'deviceStatus.online': true,
+            'deviceStatus.signalStrength': device.signalStrength || 31
+          });
         } else {
           console.log('蓝牙未连接，跳过状态查询')
         }
@@ -1801,7 +1806,7 @@ Page({
           status: 'active',
           online: true,
           connectionType: 'bluetooth',
-          signalStrength: 5
+          signalStrength: 31
         };
 
         // 更新本地列表状态
@@ -2300,7 +2305,8 @@ Page({
       'bv': parsedData.voltage,
       'err': errCode,
       'lock': parsedData.lock,
-      'timer': parsedData.remainingTime
+      'timer': parsedData.remainingTime,
+      'signalStrength': this.data.selectedDevice ? (this.data.selectedDevice.signalStrength || 31) : 31
     };
 
     Object.keys(bluetoothMap).forEach(key => {

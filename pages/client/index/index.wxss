@@ -1479,6 +1479,28 @@
   border-radius: 2rpx;
 }
 
+.signal-label-text {
+  font-size: 18rpx;
+  color: #1890ff;
+  margin-right: 6rpx;
+  font-weight: bold;
+  line-height: normal;
+}
+
+.bluetooth-signal-icon {
+  width: 42rpx;
+  height: 42rpx;
+  margin-right: 6rpx;
+  filter: brightness(0) saturate(100%) invert(42%) sepia(93%) saturate(1352%) hue-rotate(187deg) brightness(119%) contrast(119%);
+}
+
+.offline-cross {
+  color: #ff4d4f;
+  font-weight: bold;
+  font-size: 32rpx;
+  line-height: 1;
+}
+
 .display-signal-bars-small .display-signal-bar:nth-child(1) { height: 6rpx; }
 .display-signal-bars-small .display-signal-bar:nth-child(2) { height: 11rpx; }
 .display-signal-bars-small .display-signal-bar:nth-child(3) { height: 16rpx; }
