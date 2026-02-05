@@ -144,6 +144,25 @@ Page({
   onShow() {
     this.isPageActive = true;
     this.UserInfoStorageCheck();
+
+    // 尝试从全局同步蓝牙连接状态（如刚从激活页面返回时）
+    if (app.globalData.isBluetoothConnected && app.globalData.bleDeviceId) {
+      console.log('[Home] 发现全局蓝牙已连接，同步状态');
+      this.setData({
+        isBluetoothConnected: true,
+        connectedDevice: { deviceId: app.globalData.bleDeviceId },
+        serviceId: app.globalData.bleServiceId,
+        characteristicId: app.globalData.bleWriteCharId,
+        'deviceStatus.online': true
+      }, () => {
+        this.startBluetoothDataListener();
+        // 刚同步过来，主动查一次状态
+        setTimeout(() => {
+          this.getDeviceStatusByBluetooth();
+        }, 500);
+      });
+    }
+
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 1 });
     }
@@ -420,13 +439,16 @@ Page({
   //开启蓝牙连接（仅搜索已绑定的蓝牙设备）
   blueToothfunc() {
     wx.vibrateShort({ type: 'light' });
-    this.setData({
-      showDropdown: false,
-      showAddDeviceDropdown: false,
-      showBluetoothModal: true
-    });
-    // 开始搜索已绑定的蓝牙设备
-    this.startBluetoothDiscovery();
+    // this.setData({
+    //   showDropdown: false,
+    //   showAddDeviceDropdown: false,
+    //   showBluetoothModal: true
+    // });
+    // // 开始搜索已绑定的蓝牙设备
+    // this.startBluetoothDiscovery();
+    wx.navigateTo({
+      url: "/pages/client/activate/bluetooth-connect"
+    })
   },
 
 

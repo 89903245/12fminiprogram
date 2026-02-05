@@ -110,6 +110,9 @@ Page({
                 duration: 2000
             });
 
+            // 直接连接刚激活的设备：将其设为当前选中设备
+            wx.setStorageSync('selectedDeviceImei', sn);
+
             // 延迟跳转到主界面
             setTimeout(() => {
                 this.goToMain();

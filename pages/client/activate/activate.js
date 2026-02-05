@@ -247,9 +247,15 @@ Page({
           icon: 'success',
           duration: 2000
         });
+
+        // 直接连接刚激活的设备：将其设为当前选中设备
+        wx.setStorageSync('selectedDeviceImei', this.data.formData.productCode);
+
         // 延迟返回上一页
         setTimeout(() => {
-          wx.navigateBack();
+          wx.reLaunch({
+            url: '/pages/client/index/index',
+          })
         }, 2000);
       } else {
         throw new Error(result && (result.msg || result.message) ? (result.msg || result.message) : '激活失败');
