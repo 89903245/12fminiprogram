@@ -742,7 +742,7 @@ Page({
 
       const bluetoothDevice = {
         id: 'bt_' + device.deviceId,
-        name: '驻车空调' + deviceNumber,
+        name: device.name || device.localName || ('驻车空调' + deviceNumber),
         sn: this.data.activationSn,
         imei: device.deviceId,
         deviceId: device.deviceId,
