@@ -11,6 +11,23 @@
 
   <!-- 蓝牙设备列表（页面内展示） -->
   <view class="content-section">
+    <!-- SN码输入区域 -->
+    <view class="sn-input-card">
+      <text class="sn-label">设备SN码</text>
+      <view class="sn-input-wrap">
+        <input 
+          class="sn-input" 
+          type="text" 
+          placeholder="请输入或扫描设备SN码" 
+          value="{{activationSn}}" 
+          bindinput="onSnInput"
+        />
+        <view class="sn-scan-btn" bindtap="onScanSnCode">
+          <image class="sn-scan-icon" src="/images/icons/scan.png" mode="aspectFit"></image>
+        </view>
+      </view>
+    </view>
+
     <!-- 搜索状态 -->
     <view class="search-status-bar">
       <block wx:if="{{isSearchingBluetooth}}">

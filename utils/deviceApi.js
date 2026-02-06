@@ -64,6 +64,14 @@ function unbind4GDevice(sn) {
     return app.apiRequest(`/pro/banding/unbind/bySn?sn=${sn}`, 'POST');
 }
 
+/**
+ * 蓝牙激活接口
+ */
+function activateBluetoothDevice(params) {
+    const { sn, longitude, latitude, btName, uuid } = params;
+    return app.apiRequest(`/pro/btActive/activate?sn=${sn}&longitude=${longitude}&latitude=${latitude}&btName=${encodeURIComponent(btName || '')}&uuid=${uuid || ''}`, 'POST');
+}
+
 module.exports = {
     getDeviceInfo,
     getDevicePropertyDetail,
@@ -71,5 +79,6 @@ module.exports = {
     getUserActiveDevice,
     bind4GDevice,
     activateDevice,
+    activateBluetoothDevice,
     unbind4GDevice
 };

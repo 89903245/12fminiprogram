@@ -1,5 +1,6 @@
 // pages/client/activate/bluetooth-connect.js
 const app = getApp();
+const deviceApi = require('../../../utils/deviceApi.js');
 
 Page({
   data: {
@@ -569,6 +570,31 @@ Page({
     }
   },
 
+  // ==================== 输入处理 ====================
+  // 输入SN码
+  onSnInput(e) {
+    this.setData({
+      activationSn: e.detail.value
+    });
+  },
+
+  // 扫描SN码
+  onScanSnCode() {
+    wx.scanCode({
+      success: (res) => {
+        console.log('[蓝牙激活] 扫描成功:', res.result);
+        this.setData({
+          activationSn: res.result
+        });
+      },
+      fail: (err) => {
+        if (!err.errMsg.includes('cancel')) {
+          wx.showToast({ title: '扫码失败', icon: 'none' });
+        }
+      }
+    });
+  },
+
   // ==================== 激活相关功能 ====================
 
   /**
@@ -705,34 +731,90 @@ Page({
    * 确认激活
    */
   async confirmActivation() {
+    console.log('[蓝牙激活] 开始执行激活流程');
+    // 验证SN码
+    if (!this.data.activationSn) {
+      console.error('[蓝牙激活] 激活失败: 未输入SN码');
+      wx.showToast({ title: '请输入设备SN码', icon: 'none' });
+      return;
+    }
+
     // 1. 立即停止蜂鸣器指令
     this.stopBeepCommand();
 
-    wx.showLoading({ title: '正在激活...' });
+    wx.showLoading({ title: '正在激活...', mask: true });
 
     try {
+      // 获取定位
+      console.log('[蓝牙激活] 步骤0: 正在获取地理位置...');
+      const location = await new Promise((resolve, reject) => {
+        wx.getLocation({
+          type: 'gcj02',
+          success: (res) => {
+            console.log('[蓝牙激活] 获取位置成功:', res);
+            resolve(res);
+          },
+          fail: (err) => {
+            console.error('[蓝牙激活] 获取位置失败:', err);
+            reject(new Error('请授权位置信息以便记录激活地点'));
+          }
+        });
+      });
+
       const device = this.data.connectedDevice;
       if (!device) {
-        throw new Error('设备信息丢失');
+        console.error('[蓝牙激活] 激活失败: 蓝牙连接已断开');
+        throw new Error('蓝牙连接已断开，请重连');
       }
 
-      // 2. 发送开机指令（第一步）
-      console.log('[蓝牙激活] 步骤1: 发送开机指令');
-      wx.showLoading({ title: '正在激活设备...' });
-      await this.sendActivationCommand(device);
+      // 2. 调用后端激活接口
+      console.log('[蓝牙激活] 步骤1: 正在调用后台激活接口...', {
+        sn: this.data.activationSn,
+        uuid: device.deviceId
+      });
+      const activeRes = await deviceApi.activateBluetoothDevice({
+        sn: this.data.activationSn,
+        longitude: location.longitude,
+        latitude: location.latitude,
+        btName: device.name || device.localName,
+        uuid: device.deviceId
+      });
+
+      if (!activeRes || (activeRes.code !== 0 && activeRes.code !== 200)) {
+        console.error('[蓝牙激活] 步骤1失败: 后台激活响应异常', activeRes);
+        throw new Error(activeRes.msg || '服务器激活失败');
+      }
+      console.log('[蓝牙激活] 步骤1成功: 后台激活完成');
+
+      // 3. 发送蓝牙开机指令（第二步）
+      console.log('[蓝牙激活] 步骤2: 正在发送蓝牙开机指令...');
+      wx.showLoading({ title: '正在初始化设备...' });
+      try {
+        await this.sendActivationCommand(device);
+        console.log('[蓝牙激活] 步骤2成功: 蓝牙开机指令已发送');
+      } catch (err) {
+        console.error('[蓝牙激活] 步骤2失败: 蓝牙开机指令发送失败', err);
+        throw new Error('蓝牙开机指令发送失败，请检查连接');
+      }
 
       // 等待一小段时间
       await new Promise(resolve => setTimeout(resolve, 500));
 
-      // 3. 发送解锁指令（第二步）
-      console.log('[蓝牙激活] 步骤2: 发送解锁指令');
-      await this.sendShutdownCommand(device);
+      // 4. 发送蓝牙解锁指令（第三步）
+      console.log('[蓝牙激活] 步骤3: 正在发送蓝牙解锁指令...');
+      try {
+        await this.sendShutdownCommand(device);
+        console.log('[蓝牙激活] 步骤3成功: 蓝牙解锁指令已发送');
+      } catch (err) {
+        console.error('[蓝牙激活] 步骤3失败: 蓝牙解锁指令发送失败', err);
+        throw new Error('蓝牙解锁指令发送失败，请检查连接');
+      }
 
       // 等待一小段时间确保指令执行
       await new Promise(resolve => setTimeout(resolve, 500));
 
-      // 4. 保存蓝牙设备到缓存（设备列表从缓存读取）
-      console.log('[蓝牙激活] 步骤3: 保存设备到缓存');
+      // 5. 保存蓝牙设备到缓存（设备列表从缓存读取）
+      console.log('[蓝牙激活] 步骤4: 正在保存设备到本地缓存...');
       const deviceNumber = this.data.activationSn.length >= 4
         ? this.data.activationSn.slice(-4)
         : this.data.activationSn.slice(-this.data.activationSn.length);
@@ -761,17 +843,18 @@ Page({
 
       if (existingIndex === -1) {
         savedBTDevices.push(bluetoothDevice);
-        console.log('[蓝牙激活] 新设备已添加到设备列表:', bluetoothDevice);
+        console.log('[蓝牙激活] 步骤4成功: 新设备已添加到本地列表', bluetoothDevice);
       } else {
         savedBTDevices[existingIndex] = bluetoothDevice;
-        console.log('[蓝牙激活] 设备信息已更新:', bluetoothDevice);
+        console.log('[蓝牙激活] 步骤4成功: 设备信息已在本地更新', bluetoothDevice);
       }
 
       wx.setStorageSync('savedBTDevices', savedBTDevices);
       wx.setStorageSync('selectedDeviceImei', bluetoothDevice.sn);
-      console.log('[蓝牙激活] 设备列表已保存到Storage');
+      console.log('[蓝牙激活] 本地缓存持久化完成');
 
-      // 5. 激活完成
+      // 6. 激活完成
+      console.log('[蓝牙激活] 全部流程执行成功，准备返回主界面');
       wx.hideLoading();
       wx.showToast({
         title: '激活成功',
