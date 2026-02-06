@@ -1,7 +1,6 @@
-// pages/client/activate/activate.js
+// pages/worker/activate/activate.js
 const app = getApp();
 const formAPI = require("../../../utils/formAPI");
-const FormData = require("../../../utils/formdata");
 
 Page({
   data: {
@@ -265,12 +264,9 @@ Page({
     if (!imagePaths || imagePaths.length === 0) return [];
 
     const uploadPromises = imagePaths.map(async (path) => {
-      let formData = new FormData();
-      formData.appendFile("file", path);
-      let data = formData.getData();
       try {
-        const res = await formAPI.uploadImg(data);
-        return res; // Assuming res contains the url or object from backend
+        const res = await formAPI.uploadImg(path);
+        return res; // Assuming res contains the url string from backend
       } catch (err) {
         console.error("单个图片上传失败:", path, err);
         throw err;
@@ -325,8 +321,8 @@ Page({
       // 1. 上传图片
       const processImageIds = await this.uploadImages(this.data.formData.processImages);
       const finishImageIds = await this.uploadImages(this.data.formData.finishImages);
-      let processImgsUrl = processImageIds.map(url => url.url);
-      let finishImgsUrl = finishImageIds.map(url => url.url);
+      let processImgsUrl = processImageIds.map(res => typeof res === 'string' ? res : (res.url || (res.data && res.data.url)));
+      let finishImgsUrl = finishImageIds.map(res => typeof res === 'string' ? res : (res.url || (res.data && res.data.url)));
       // 2. 准备提交数据
       const payload = {
         productSn: eventData.productSn || this.data.formData.productCode,
