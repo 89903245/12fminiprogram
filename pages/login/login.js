@@ -128,9 +128,11 @@ Page({
         console.log("登录成功res", res);
         wx.setStorageSync('token', 'Bearer ' + res.data.access_token);
         wx.setStorageSync('clientid', '2aeeae6eada0ddca866d775707cc5b11');
+        app.globalData.token = 'Bearer ' + res.data.access_token;
+        app.globalData.clientid = '2aeeae6eada0ddca866d775707cc5b11';
 
         // 4. 获取用户信息并跳转
-        this.getUser();
+        this.getUser(res.data.firstLogin);
       } else {
         wx.showToast({
           title: res.msg || '登录失败',
@@ -145,7 +147,7 @@ Page({
     }
   },
 
-  async getUser() {
+  async getUser(firstLogin) {
     try {
       const res = await app.apiRequest('/system/user/getInfo', 'GET');
       if (res.code === 200) {
@@ -168,13 +170,29 @@ Page({
         this.setData({ userInfo: finalUserInfo });
         wx.setStorageSync('userInfo', finalUserInfo);
         wx.setStorageSync('hasUserInfo', true);
+        app.globalData.userInfo = finalUserInfo;
+        app.globalData.hasUserInfo = true;
 
         wx.showToast({ title: '登录成功', icon: 'success' });
 
         setTimeout(() => {
-          wx.redirectTo({
-            url: '/pages/login/role/role'
-          });
+          if (firstLogin) {
+            // 首次登录跳转到角色选择
+            wx.redirectTo({
+              url: '/pages/login/role/role'
+            });
+          } else {
+            // 非首次登录，根据角色跳转
+            if (displayRole === "维修工") {
+              wx.switchTab({
+                url: '/pages/index'
+              });
+            } else {
+              wx.switchTab({
+                url: '/pages/client/index/index'
+              });
+            }
+          }
         }, 1000);
       } else {
         throw new Error(res.msg || '获取用户信息失败');
