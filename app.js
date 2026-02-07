@@ -21,14 +21,14 @@ App({
     this.getUpdate()
   },
 
-  getUpdate(){
+  getUpdate() {
     const updateManager = wx.getUpdateManager();
     updateManager.onCheckForUpdate(function (res) {
       console.log("检查版本更新。。。")
       // 请求完新版本信息的回调
       console.log(res.hasUpdate)
     })
-    
+
     updateManager.onUpdateReady(function () {
       wx.showModal({
         title: '更新提示',
@@ -41,7 +41,7 @@ App({
         }
       })
     })
-    
+
     updateManager.onUpdateFailed(function () {
       // 新版本下载失败
     })
@@ -115,9 +115,10 @@ App({
           }
         },
         fail: (err) => {
+          console.error("api调用失败", baseURL + api, err)
           reject({
-            errMsg: err.msg,
-            statusCode: err.statusCode
+            errMsg: err.errMsg || '网络请求失败',
+            statusCode: -1
           });
         },
         complete: (res) => {

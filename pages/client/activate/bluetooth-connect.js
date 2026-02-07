@@ -782,7 +782,7 @@ Page({
 
       if (!activeRes || (activeRes.code !== 0 && activeRes.code !== 200)) {
         console.error('[蓝牙激活] 步骤1失败: 后台激活响应异常', activeRes);
-        throw new Error(activeRes.msg || '服务器激活失败');
+        throw new Error(activeRes.msg || activeRes.errMsg || '服务器激活失败');
       }
       console.log('[蓝牙激活] 步骤1成功: 后台激活完成');
 
@@ -891,8 +891,18 @@ Page({
     } catch (error) {
       wx.hideLoading();
       console.error('[蓝牙激活] 激活失败:', error);
+
+      let errorMsg = '激活失败，请重试';
+      if (typeof error === 'string') {
+        errorMsg = error;
+      } else if (error.errMsg) {
+        errorMsg = error.errMsg;
+      } else if (error.message) {
+        errorMsg = error.message;
+      }
+
       wx.showToast({
-        title: error.message || '激活失败，请重试',
+        title: errorMsg,
         icon: 'none',
         duration: 3000
       });

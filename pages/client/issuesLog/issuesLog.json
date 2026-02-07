@@ -1,4 +1,5 @@
 {
   "navigationBarTitleText": "我的报修记录",
+  "enablePullDownRefresh": true,
   "usingComponents": {}
 }

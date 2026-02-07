@@ -1,5 +1,7 @@
 const app = getApp();
 const formAPI = require("../../../utils/formAPI");
+const issueApi = require("../../../utils/issueApi");
+
 Page({
 
   /**
@@ -12,7 +14,8 @@ Page({
       phone: '',
       description: ''
     },
-    tempImages: []
+    tempImages: [],
+    isSubmitting: false
   },
 
   /**
@@ -110,24 +113,23 @@ Page({
     if (!description) return wx.showToast({ title: '请填写故障描述', icon: 'none' });
 
     this.setData({ isSubmitting: true });
-    wx.showLoading({ title: '提交中...' });
+    wx.showLoading({ title: '提交中...', mask: true });
 
     try {
       // 1. Upload Images
-      const imageIds = await this.uploadImages(this.data.tempImages);
+      const imageUrls = await this.uploadImages(this.data.tempImages);
 
       // 2. Submit Data
       const submitData = {
-        productSn: sn,
+        sn: sn,
         contactPhone: phone,
-        description: description,
-        photos: imageIds
+        faultPhenomenon: description,
+        ossImageUrl: imageUrls.join(',')
       };
 
-      const result = await formAPI.uploadIssueForm(submitData);
-      const res = result.result || result;
+      const res = await issueApi.addFaultReport(submitData);
 
-      if (res && (res.success || res.code === 200 || res.code === 0)) {
+      if (res && (res.code === 200 || res.code === 0)) {
         wx.hideLoading();
         wx.showModal({
           title: '提交成功',

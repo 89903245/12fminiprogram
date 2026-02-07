@@ -58,6 +58,14 @@
         <view class="card-detail" wx:if="{{item.expanded}}">
           <view class="detail-section">
             <view class="detail-item">
+              <text class="label">报修单号：</text>
+              <text class="value">{{item.reportId}}</text>
+            </view>
+            <view class="detail-item" wx:if="{{item.contactPhone}}">
+              <text class="label">联系电话：</text>
+              <text class="value">{{item.contactPhone}}</text>
+            </view>
+            <view class="detail-item">
               <text class="label">故障描述：</text>
               <text class="value">{{item.description}}</text>
             </view>
