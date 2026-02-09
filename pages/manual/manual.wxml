@@ -1,5 +1,11 @@
 <!-- pages/manual/manual.wxml -->
 <view class="container">
+  <!-- 离线模式提示 -->
+  <view class="offline-notice" wx:if="{{isOffline}}">
+    <icon type="warn" size="14" color="#fff" />
+    <text>离线模式：正在显示本地缓存的手册内容</text>
+  </view>
+
   <!-- 头部搜索区 -->
   <view class="header-section">
     <view class="search-bar">
