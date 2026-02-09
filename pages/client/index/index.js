@@ -26,8 +26,8 @@ Page({
     deviceStatus: {
       ps: 0,         // 开关状态 0:关, 1:开
       temp: 0,     // 设定温度 50-400 (对应5-40度)
-      fm: 2,         // 风扇模式 0:通风, 1:睡眠, 2:制冷, 3:强劲, (4:自动, 5:制热, 6:除湿)
-      fs: 2,         // 风扇转速 1-5档
+      fm: 8,         // 风扇模式 0:通风, 1:睡眠, 2:制冷, 3:强劲, (4:自动, 5:制热, 6:除湿)
+      fs: 0,         // 风扇转速 1-5档
       fl: 0,         // 氛围灯 0:关, 1:开
       light: 0,      // 照明灯 0:关, 1:开
       lock: 0,       // 锁定 0:关, 1:开
@@ -285,11 +285,15 @@ Page({
         // 加载设备状态
         await this.loadDeviceStatus();
       } else {
+        // 设备列表为空，清空所有遥控器状态
         this.setData({
           deviceList: [],
           selectedDeviceIndex: -1,
           selectedDevice: null,
-          deviceStatus: this.data.offlineDeviceStatus
+          deviceStatus: {
+            ...this.data.offlineDeviceStatus,
+            timerDisplay: '00:00'
+          }
         });
         wx.removeStorageSync('selectedDeviceImei');
       }
