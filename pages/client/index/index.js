@@ -314,7 +314,8 @@ Page({
           const res = result.data;
           return res.map((item, index) => ({
             id: index + 1,
-            name: '驻车空调' + item.sn.slice(18),
+            name: item.modelName || (item.sn ? '驻车空调' + item.sn.slice(-4) : '模块设备'),
+            modelName: item.modelName || (item.sn ? '驻车空调' + item.sn.slice(-4) : '驻车空调'),
             sn: item.sn, // 兼容现有逻辑
             imei: item.imei, // 兼容现有逻辑
             activationDate: this.formatTime(item.createTime) || '--',
