@@ -136,9 +136,6 @@ Page({
   //下拉刷新事件
   onPullDownRefresh: function () {
     this.onShow();
-    wx.showToast({
-      title: '刷新成功',
-    })
   },
 
   onShow() {
@@ -424,11 +421,10 @@ Page({
       // 未登录，存储目标页面后跳转登录
       wx.showModal({
         title: '未登录',
-        content: '4G远程遥控需要先登陆后使用 \r\n点击确定跳转登陆界面 \r\n点击取消可以尝试使用蓝牙连接',
+        content: '4G远程遥控需要检测用户信息 \r\n点击确定跳转登录界面',
         success(res) {
           if (res.confirm) {
             wx.navigateTo({ url: '/pages/login/login' });
-          } else if (res.cancel) {
           }
         }
       })
@@ -441,13 +437,24 @@ Page({
   //开启蓝牙连接（仅搜索已绑定的蓝牙设备）
   blueToothfunc() {
     wx.vibrateShort({ type: 'light' });
-    // this.setData({
-    //   showDropdown: false,
-    //   showAddDeviceDropdown: false,
-    //   showBluetoothModal: true
-    // });
-    // // 开始搜索已绑定的蓝牙设备
-    // this.startBluetoothDiscovery();
+    this.setData({
+      showAddDeviceDropdown: false
+    });
+
+    if (!wx.getStorageSync('hasUserInfo')) {
+      // 未登录，存储目标页面后跳转登录
+      wx.showModal({
+        title: '未登录',
+        content: '蓝牙连接需要检测用户信息 \r\n点击确定跳转登录界面',
+        success(res) {
+          if (res.confirm) {
+            wx.navigateTo({ url: '/pages/login/login' });
+          }
+        }
+      })
+      return;
+    }
+
     wx.navigateTo({
       url: "/pages/client/activate/bluetooth-connect"
     })
@@ -471,67 +478,109 @@ Page({
 
   // 选择设备
   onSelectDevice(e) {
-    //切换设备前中止轮询
-    this.stopAllPolling();
-    //清除上一个设备的遗留状态，用新对象保证界面刷新为“离线、数据为空”
-    this.setData({
-      deviceStatus: { ...this.data.offlineDeviceStatus },
-      deviceOnline: false
-    })
     const index = e.currentTarget.dataset.index;
     const device = this.data.deviceList[index];
 
-    // 如果选择的是蓝牙设备，直接触发连接逻辑
+    // 情况 A: 点击的是蓝牙设备
     if (device.connectionType === 'bluetooth') {
-      this._executeBTConnect(device);
+      // 如果点击的是当前已连接的蓝牙设备，执行断开
+      if (this.data.isBluetoothConnected && this.data.connectedDevice && this.data.connectedDevice.deviceId === device.deviceId) {
+        console.log('[设备列表] 点击已连接蓝牙设备 -> 触发断开');
+        this._disconnectBluetoothManual();
+        this.setData({ showDeviceModal: false });
+      } else {
+        // 如果点击的是未连接的，或者是另一个蓝牙设备
+        console.log('[设备列表] 点击未连接蓝牙设备 -> 触发连接');
+        this._executeBTConnect(device);
+      }
       return;
     }
 
-    // 如果切换到4G设备，且当前是蓝牙连接状态，需要先断开蓝牙连接
-    if (this.data.isBluetoothConnected && this.data.connectedDevice) {
-      console.log('[设备切换] 从蓝牙切换到4G，断开蓝牙连接');
-      // 停止蓝牙数据监听
-      this.stopBluetoothDataListener();
-      // 断开蓝牙连接
-      wx.closeBLEConnection({
-        deviceId: this.data.connectedDevice.deviceId,
-        success: () => {
-          console.log('[设备切换] 蓝牙连接已断开');
-        },
-        fail: (err) => {
-          console.error('[设备切换] 断开蓝牙连接失败', err);
+    // 情况 B: 点击的是4G设备
+    if (device.connectionType === '4g') {
+      // 如果点击的是当前选中的4G设备
+      if (this.data.selectedDeviceIndex === index) {
+        // 如果是在线状态，执行“断开”（停止刷新）
+        if (this.data.deviceStatus.online) {
+          console.log('[设备列表] 点击活跃4G设备 -> 停止实时刷新');
+          this.stopAllPolling();
+          this.setData({
+            'deviceStatus.online': false,
+            showRefreshNotify: true
+          });
+          wx.showToast({ title: '已断连', icon: 'none' });
+        } else {
+          // 如果是离线状态，重新开启轮询
+          console.log('[设备列表] 点击离线4G设备 -> 尝试重连刷新');
+          this.initPolling();
+          this.loadDeviceStatus(true);
+          this.startIdlePolling();
+          wx.showToast({ title: '正在连接...', icon: 'loading' });
         }
-      });
-      // 清空蓝牙连接状态
+        this.setData({ showDeviceModal: false });
+        return;
+      }
+
+      // 如果点击的是另一个4G设备，正常执行切换
+      this.stopAllPolling();
+      // 如果当前是蓝牙连接状态，需要先断开蓝牙连接
+      if (this.data.isBluetoothConnected && this.data.connectedDevice) {
+        console.log('[设备切换] 从蓝牙切换到4G，断开蓝牙连接');
+        this._disconnectBluetoothManual();
+      }
+
       this.setData({
-        isBluetoothConnected: false,
-        connectedDevice: null,
-        serviceId: '',
-        characteristicId: '',
-        bluetoothDevice: ''
+        selectedDeviceIndex: index,
+        selectedDevice: device,
+        showDeviceModal: false,
+        deviceStatus: { ...this.data.offlineDeviceStatus },
+        deviceOnline: false
       });
-      // 同步清除全局状态
-      app.globalData.isBluetoothConnected = false;
-      app.globalData.bleDeviceId = '';
-      app.globalData.bleServiceId = '';
-      app.globalData.bleWriteCharId = '';
+      wx.setStorageSync('selectedDeviceImei', device.sn || device.imei);
+      wx.showToast({
+        title: `已切换至 ${device.sn || '新设备'}`,
+        icon: 'none'
+      });
+
+      // 切换设备后对新设备继续轮询
+      this.initPolling();
+      this.loadDeviceStatus(true);
+      this.startIdlePolling();
     }
+  },
 
+  /**
+   * 手动断开蓝牙连接并清理状态
+   */
+  _disconnectBluetoothManual() {
+    if (!this.data.connectedDevice) return;
+
+    this.stopBluetoothDataListener();
+    wx.closeBLEConnection({
+      deviceId: this.data.connectedDevice.deviceId,
+      success: () => {
+        console.log('[蓝牙] 手动断开成功');
+        wx.showToast({ title: '连接已断开', icon: 'none' });
+      },
+      fail: (err) => {
+        console.error('[蓝牙] 手动断开失败', err);
+      }
+    });
+
+    // 清空状态
     this.setData({
-      selectedDeviceIndex: index,
-      selectedDevice: device,
-      showDeviceModal: false
-    });
-    wx.setStorageSync('selectedDeviceImei', device.sn || device.imei);
-    wx.showToast({
-      title: `已切换至 ${device.sn || '新设备'}`,
-      icon: 'none'
+      isBluetoothConnected: false,
+      connectedDevice: null,
+      serviceId: '',
+      characteristicId: '',
+      'deviceStatus.online': false
     });
 
-    // 切换设备后对新设备继续轮询
-    this.initPolling();
-    this.loadDeviceStatus(true);
-    this.startIdlePolling();
+    // 同步清除全局状态
+    app.globalData.isBluetoothConnected = false;
+    app.globalData.bleDeviceId = '';
+    app.globalData.bleServiceId = '';
+    app.globalData.bleWriteCharId = '';
   },
 
   // 取消配对/删除设备
@@ -913,8 +962,6 @@ Page({
           if (this._statusFailCount >= 3) {
             if (res.msg === '获取属性失败:设备不在线') {
               wx.showToast({ title: '设备已离线', icon: 'error' });
-            } else {
-              wx.showToast({ title: '连接不稳定，已停止刷新', icon: 'none' });
             }
 
             this.stopAllPolling();
@@ -1002,15 +1049,10 @@ Page({
     this._idleTimeout = setTimeout(() => {
       console.log('[System] 5分钟无操作，停止刷新');
       this.stopAllPolling();
-      // 只有设备在线时才显示下拉刷新提示
+      // 只有设备在线时才设置状态，但不进行任何界面提示
       if (this.data.deviceStatus && this.data.deviceStatus.online) {
         this.setData({
-          showRefreshNotify: true
-        });
-        wx.showToast({
-          title: '已停止刷新，下拉可重新连接',
-          icon: 'none',
-          duration: 3000
+          showRefreshNotify: false
         });
       }
     }, 5 * 60 * 1000);

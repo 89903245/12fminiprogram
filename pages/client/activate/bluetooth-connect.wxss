@@ -474,20 +474,22 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(0, 0, 0, 0.7);
   z-index: 5000;
   display: flex;
   align-items: center;
   justify-content: center;
-  backdrop-filter: blur(4rpx);
+  backdrop-filter: blur(8px);
+  transition: all 0.3s ease-in-out;
 }
 
 .password-modal {
-  width: 80%;
+  width: 85%;
   background: #fff;
-  border-radius: 24rpx;
+  border-radius: 32rpx;
   overflow: hidden;
-  animation: modalIn 0.3s ease;
+  box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.4);
+  animation: modalIn 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28);
 }
 
 @keyframes modalIn {
@@ -643,11 +645,13 @@
 
 .gesture-board {
   position: relative;
-  width: 500rpx;
-  height: 500rpx;
-  background: #fafafa;
-  border-radius: 20rpx;
-  margin-bottom: 20rpx;
+  width: 540rpx;
+  height: 540rpx;
+  background: #f8fbff;
+  border: 2rpx solid #e1f0ff;
+  border-radius: 32rpx;
+  margin-bottom: 24rpx;
+  box-shadow: inset 0 2rpx 10rpx rgba(0, 0, 0, 0.02);
 }
 
 .gesture-canvas {
@@ -677,18 +681,20 @@
 }
 
 .dot-inner {
-  width: 80rpx;
-  height: 80rpx;
-  border: 6rpx solid #ddd;
+  width: 56rpx;
+  height: 56rpx;
+  border: 1rpx solid #d0deee;
   border-radius: 50%;
-  transition: all 0.2s;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   background: #fff;
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.05);
 }
 
 .dot-inner.active {
   border-color: #1890ff;
   background: #1890ff;
-  box-shadow: 0 0 20rpx rgba(24, 144, 255, 0.4);
+  box-shadow: 0 0 30rpx rgba(24, 144, 255, 0.6);
+  transform: scale(1.15);
 }
 
 .gesture-status {

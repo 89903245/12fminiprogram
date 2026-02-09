@@ -46,6 +46,14 @@ Page({
       this.startBluetoothDiscovery();
     }, 500);
 
+    // 监听全局蓝牙连接断开
+    wx.onBLEConnectionStateChange((res) => {
+      console.log(`[蓝牙激活] 设备 ${res.deviceId} 状态已改变: ${res.connected ? '已连接' : '已断开'}`);
+      if (!res.connected && this.data.connectedDeviceId === res.deviceId) {
+        wx.showToast({ title: '设备已断开', icon: 'none' });
+        this.clearConnectionStates();
+      }
+    });
   },
 
   onHide() {
@@ -253,8 +261,9 @@ Page({
     const deviceId = e.currentTarget.dataset.id;
     const device = this.data.bluetoothDevices.find(d => d.deviceId === deviceId);
 
-    // 如果点击的是已连接的设备，不重复连接
+    // 如果点击的是已连接的设备，断开连接
     if (this.data.connectedDeviceId === deviceId) {
+      this.disconnectDevice(deviceId);
       return;
     }
 
@@ -286,12 +295,7 @@ Page({
         fail: (err) => {
           console.error('[蓝牙激活] 断开旧连接失败', err);
           // 即使断开失败也尝试连接新设备
-          this.setData({
-            isBluetoothConnected: false,
-            connectedDevice: null,
-            connectedDeviceId: null,
-            showConfirmActivationBtn: false
-          });
+          this.clearConnectionStates();
           this._executeBTConnect(device);
         }
       });
@@ -302,6 +306,53 @@ Page({
         this._executeBTConnect(device);
       }
     }
+  },
+
+  /**
+   * 断开指定设备连接
+   */
+  disconnectDevice(deviceId) {
+    wx.showLoading({ title: '正在断开...', mask: true });
+    wx.closeBLEConnection({
+      deviceId,
+      success: () => {
+        console.log('[蓝牙激活] 手动断开成功');
+        wx.showToast({ title: '连接已断开', icon: 'none' });
+        this.clearConnectionStates();
+      },
+      fail: (err) => {
+        console.error('[蓝牙激活] 断开失败', err);
+        this.clearConnectionStates();
+      },
+      complete: () => {
+        wx.hideLoading();
+      }
+    });
+  },
+
+  /**
+   * 清理所有连接相关的 UI 和数据状态
+   */
+  clearConnectionStates() {
+    this.stopBeepCommand();
+    this.stopBluetoothDataListener();
+
+    this.setData({
+      isBluetoothConnected: false,
+      connectedDevice: null,
+      connectedDeviceId: null,
+      showConfirmActivationBtn: false,
+      serviceId: '',
+      characteristicId: '',
+      // 重置激活相关的挂起参数
+      pendingActivationParams: null
+    });
+
+    // 清理全局状态
+    app.globalData.isBluetoothConnected = false;
+    app.globalData.bleDeviceId = '';
+    app.globalData.bleServiceId = '';
+    app.globalData.bleWriteCharId = '';
   },
 
   // ==================== 蓝牙连接功能 ====================
@@ -809,12 +860,18 @@ Page({
         const { hasBinding, isOwner, snCorrect, hasOwnerRecord } = data;
 
         // 场景 A: 当前用户已绑定过该设备
-        if (hasBinding && isOwner) {
-          wx.showToast({ title: '该设备您已绑定过', icon: 'none', duration: 3000 });
-          return;
-        }
+        // if (hasBinding && isOwner) {
+        //   wx.showToast({ title: '该设备您已绑定过', icon: 'none', duration: 3000 });
+        //   return;
+        // }
 
         // 定义校验密码并打开弹窗的内部函数
+
+        // 其他异常情况 (如 SN 不正确)
+        if (!snCorrect && hasBinding) {
+          wx.showToast({ title: '匹配记录SN不一致，请核对', icon: 'none', duration: 2500 });
+          return;
+        }
         const checkAndShowVerify = async () => {
           wx.showLoading({ title: '查询安全设置...', mask: true });
           const existRes = await deviceApi.checkPasswordExistence(this.data.activationSn, bName, deviceMac);
@@ -884,11 +941,7 @@ Page({
           return;
         }
 
-        // 其他异常情况 (如 SN 不正确)
-        if (!snCorrect && hasBinding) {
-          wx.showToast({ title: '匹配记录SN不一致，请核对', icon: 'none', duration: 2500 });
-          return;
-        }
+
 
         // 兜底直接激活 (此时 hasBinding 为 false 且无 hasOwnerRecord)
         this.executeFinalActivation(params);
@@ -945,7 +998,7 @@ Page({
           id: index + 1,
           centerX: item.left + item.width / 2 - board.left,
           centerY: item.top + item.height / 2 - board.top,
-          radius: (sampleDot.width || item.width * 0.4) / 2 // 判定半径使用实际圆点的大小
+          radius: item.width * 0.4 // 提高判定灵敏度，使用格子宽度的40%作为判定半径
         }));
         console.log('[手势] 初始化点位完成:', this.dotsData.length, '个点');
       }
@@ -1108,6 +1161,13 @@ Page({
    */
   closePasswordModal() {
     this.setData({ showPasswordModal: false, passwordInput: '', passwordError: '' });
+  },
+
+  /**
+   * 阻止背景滑动
+   */
+  preventTouchMove() {
+    return;
   },
 
   /**

@@ -78,7 +78,7 @@
   </view>
 
   <!-- 密码弹窗 -->
-  <view class="password-modal-mask" wx:if="{{showPasswordModal}}">
+  <view class="password-modal-mask" wx:if="{{showPasswordModal}}" catchtouchmove="preventTouchMove">
     <view class="password-modal">
       <view class="modal-header">
         <text class="modal-title">{{passwordMode === 'set' ? '安全设置' : '身份验证'}}</text>
@@ -114,9 +114,9 @@
         <!-- 手势密码区域 -->
         <view class="gesture-container" wx:if="{{passwordType === 'gesture'}}">
           <view class="gesture-board" 
-            bindtouchstart="onGestureTouchStart" 
-            bindtouchmove="onGestureTouchMove" 
-            bindtouchend="onGestureTouchEnd"
+            catchtouchstart="onGestureTouchStart" 
+            catchtouchmove="onGestureTouchMove" 
+            catchtouchend="onGestureTouchEnd"
             id="gestureBoard"
           >
             <canvas canvas-id="gestureCanvas" class="gesture-canvas"></canvas>

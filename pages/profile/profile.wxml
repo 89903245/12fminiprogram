@@ -59,7 +59,7 @@
         <text class="menu-text">维修记录</text>
         <view class="arrow"></view>
       </view>
-      <view class="menu-item" hover-class="menu-item-hover" bind:tap="apiTest">
+      <!-- <view class="menu-item" hover-class="menu-item-hover" bind:tap="apiTest">
         <image class="menu-icon" src="/images/icons/kefu.png"></image>
         <text class="menu-text">api测试</text>
         <view class="arrow"></view>
@@ -68,7 +68,7 @@
         <image class="menu-icon" src="/images/icons/kefu.png"></image>
         <text class="menu-text">测试：身份更换</text>
         <view class="arrow"></view>
-      </view>
+      </view> -->
     </view>
 
     <view class="menu-group">
