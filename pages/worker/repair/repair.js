@@ -10,7 +10,6 @@ Page({
       userPhone: '',
       licensePlate: '',
       workerPhone: '', // 维修工手机号，从用户信息获取
-      beforeImages: [],
       afterImages: []
     },
 
@@ -163,7 +162,7 @@ Page({
   // 选择图片通用方法
   chooseImage(type) {
     const currentImages = type === 'before' ? this.data.formData.beforeImages : this.data.formData.afterImages;
-    const maxCount = 3 - currentImages.length;
+    const maxCount = 5 - currentImages.length;
 
     if (maxCount <= 0) return;
 
@@ -183,11 +182,6 @@ Page({
     });
   },
 
-  // 选择维修前照片
-  onChooseBeforeImage() {
-    this.chooseImage('before');
-  },
-
   // 选择维修后照片
   onChooseAfterImage() {
     this.chooseImage('after');
@@ -199,10 +193,6 @@ Page({
       current: url,
       urls: images
     });
-  },
-
-  onPreviewBeforeImage(e) {
-    this.previewImage(e.currentTarget.dataset.url, this.data.formData.beforeImages);
   },
 
   onPreviewAfterImage(e) {
@@ -230,10 +220,6 @@ Page({
     });
   },
 
-  onDeleteBeforeImage(e) {
-    this.deleteImage(e.currentTarget.dataset.index, 'before');
-  },
-
   onDeleteAfterImage(e) {
     this.deleteImage(e.currentTarget.dataset.index, 'after');
   },
@@ -247,7 +233,6 @@ Page({
       formData.description.trim() !== '' &&
       formData.userPhone.trim() !== '' &&
       formData.licensePlate.trim() !== '' &&
-      formData.beforeImages.length > 0 &&
       formData.afterImages.length > 0;
 
     // 检查是否有失败的校验
@@ -297,7 +282,6 @@ Page({
 
     try {
       // 1. 上传图片
-      const beforeImageRes = await this.uploadImages(this.data.formData.beforeImages);
       const afterImageRes = await this.uploadImages(this.data.formData.afterImages);
 
       // 2. 准备提交数据
@@ -307,7 +291,7 @@ Page({
         faultDescription: eventData.description || this.data.formData.description,
         customerPhone: eventData.driverPhone || this.data.formData.userPhone,
         customerPlate: eventData.licensePlate || this.data.formData.licensePlate,
-        beforeRepairPhoto: beforeImageRes.join(','),
+        beforeRepairPhoto: '',
         afterRepairPhoto: afterImageRes.join(','),
         repairTime: new Date().toISOString(),
         params: {

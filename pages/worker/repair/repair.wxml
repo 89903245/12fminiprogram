@@ -105,39 +105,7 @@
       <view class="form-card">
         <view class="card-title">维修记录</view>
         
-        <!-- 故障部位照片 -->
-        <view class="form-group">
-          <view class="form-label">
-            <text>故障部位照片</text>
-            <text class="required-mark">*</text>
-            <text class="label-desc">维修前的照片</text>
-          </view>
-          <view class="image-upload-area">
-            <view 
-              class="uploaded-item" 
-              wx:for="{{formData.beforeImages}}" 
-              wx:key="*this"
-            >
-              <image 
-                class="uploaded-img" 
-                src="{{item}}" 
-                mode="aspectFill"
-                bindtap="onPreviewBeforeImage"
-                data-url="{{item}}"
-              />
-              <view class="delete-btn" catchtap="onDeleteBeforeImage" data-index="{{index}}">
-                <text class="delete-icon">×</text>
-              </view>
-            </view>
-            
-            <view class="upload-btn" bindtap="onChooseBeforeImage" wx:if="{{formData.beforeImages.length < 3}}">
-              <view class="upload-icon-wrap">
-                <text class="upload-icon">+</text>
-              </view>
-              <text class="upload-text">上传照片</text>
-            </view>
-          </view>
-        </view>
+
   
         <!-- 维修完成照片 -->
         <view class="form-group no-border">
@@ -164,12 +132,13 @@
               </view>
             </view>
             
-            <view class="upload-btn" bindtap="onChooseAfterImage" wx:if="{{formData.afterImages.length < 3}}">
+            <view class="upload-btn" bindtap="onChooseAfterImage" wx:if="{{formData.afterImages.length < 5}}">
               <view class="upload-icon-wrap">
                 <text class="upload-icon">+</text>
               </view>
               <text class="upload-text">上传照片</text>
             </view>
+            <text class="upload-tip">最多上传5张图片</text>
           </view>
         </view>
       </view>

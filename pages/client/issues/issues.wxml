@@ -37,12 +37,12 @@
               <view class="remove-btn" bindtap="onRemoveImage" data-index="{{index}}">×</view>
             </view>
           </block>
-          <view class="upload-btn" bindtap="onChooseImage" wx:if="{{tempImages.length < 4}}">
+          <view class="upload-btn" bindtap="onChooseImage" wx:if="{{tempImages.length < 5}}">
             <view class="plus">+</view>
             <text>添加图片</text>
           </view>
         </view>
-        <text class="tip">最多上传4张图片</text>
+        <text class="tip">最多上传5张图片</text>
       </view>
   
       <button class="submit-btn" form-type="submit">提交报修申请</button>

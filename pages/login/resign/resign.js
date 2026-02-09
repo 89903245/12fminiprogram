@@ -132,7 +132,7 @@ Page({
 
   // 店面照片
   onChooseStoreImage() {
-    const max = 3 - this.data.formData.storeImages.length;
+    const max = 5 - this.data.formData.storeImages.length;
     if (max > 0) {
       this.chooseImage('storeImages', max);
     }
@@ -158,7 +158,7 @@ Page({
 
   // 营业执照
   onChooseLicenseImage() {
-    const max = 1 - this.data.formData.licenseImages.length;
+    const max = 5 - this.data.formData.licenseImages.length;
     if (max > 0) {
       this.chooseImage('licenseImages', max);
     }

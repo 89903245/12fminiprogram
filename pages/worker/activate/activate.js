@@ -164,7 +164,7 @@ Page({
   // 选择图片通用方法
   chooseImage(type) {
     const currentImages = type === 'process' ? this.data.formData.processImages : this.data.formData.finishImages;
-    const maxCount = 3 - currentImages.length;
+    const maxCount = 5 - currentImages.length;
 
     if (maxCount <= 0) return;
 
@@ -250,8 +250,9 @@ Page({
       formData.licensePlate.trim() !== '' &&
       formData.userPhone.trim() !== '' &&
       formData.installerPhone.trim() !== '' &&
-      formData.processImages.length > 0 &&
-      formData.finishImages.length > 0;
+      formData.processImages.length > 0;
+    //  &&
+    // formData.finishImages.length > 0;
 
     // 检查是否有失败的校验
     const hasValidationErrors = Object.values(validations).some(v => !v.isValid);
@@ -320,9 +321,9 @@ Page({
     try {
       // 1. 上传图片
       const processImageIds = await this.uploadImages(this.data.formData.processImages);
-      const finishImageIds = await this.uploadImages(this.data.formData.finishImages);
+      // const finishImageIds = await this.uploadImages(this.data.formData.finishImages);
       let processImgsUrl = processImageIds.map(res => typeof res === 'string' ? res : (res.url || (res.data && res.data.url)));
-      let finishImgsUrl = finishImageIds.map(res => typeof res === 'string' ? res : (res.url || (res.data && res.data.url)));
+      // let finishImgsUrl = finishImageIds.map(res => typeof res === 'string' ? res : (res.url || (res.data && res.data.url)));
       // 2. 准备提交数据
       const payload = {
         productSn: eventData.productSn || this.data.formData.productCode,
@@ -330,7 +331,7 @@ Page({
         customerPhone: eventData.customerPhone || this.data.formData.installerPhone,
         licensePlate: eventData.licensePlate || this.data.formData.licensePlate,
         installProcessPhotos: processImgsUrl.join(','),
-        installCompletePhotos: finishImgsUrl.join(','),
+        // installCompletePhotos: finishImgsUrl.join(','),
         installStatus: "1", // 1 为已完成
         installTime: new Date().toISOString()
       };

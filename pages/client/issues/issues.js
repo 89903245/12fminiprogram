@@ -57,7 +57,7 @@ Page({
    * 选择故障图片
    */
   onChooseImage() {
-    const count = 4 - this.data.tempImages.length;
+    const count = 5 - this.data.tempImages.length;
     wx.chooseImage({
       count: count,
       sizeType: ['compressed'],

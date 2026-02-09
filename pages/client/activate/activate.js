@@ -113,7 +113,7 @@ Page({
   // 选择图片通用方法
   chooseImage(type) {
     const currentImages = type === 'process' ? this.data.formData.processImages : this.data.formData.finishImages;
-    const maxCount = 3 - currentImages.length;
+    const maxCount = 5 - currentImages.length;
 
     if (maxCount <= 0) return;
 

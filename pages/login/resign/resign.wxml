@@ -106,12 +106,13 @@
             </view>
           </view>
           
-          <view class="upload-btn" bindtap="onChooseStoreImage" wx:if="{{formData.storeImages.length < 3}}">
+          <view class="upload-btn" bindtap="onChooseStoreImage" wx:if="{{formData.storeImages.length < 5}}">
             <view class="upload-icon-wrap">
               <text class="upload-icon">+</text>
             </view>
             <text class="upload-text">上传照片</text>
           </view>
+          <text class="upload-tip">最多上传5张图片</text>
         </view>
       </view>
 
@@ -140,12 +141,13 @@
             </view>
           </view>
           
-          <view class="upload-btn" bindtap="onChooseLicenseImage" wx:if="{{formData.licenseImages.length < 1}}">
+          <view class="upload-btn" bindtap="onChooseLicenseImage" wx:if="{{formData.licenseImages.length < 5}}">
             <view class="upload-icon-wrap">
               <text class="upload-icon">+</text>
             </view>
             <text class="upload-text">上传执照</text>
           </view>
+          <text class="upload-tip">最多上传5张图片</text>
         </view>
       </view>
     </view>
