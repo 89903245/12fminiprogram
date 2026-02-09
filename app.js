@@ -90,8 +90,8 @@ App({
   //api通用方法，登陆单独使用request请求，修改测试环境注意
   async apiRequest(api, method = 'GET', data = {}, contentType = 'application/json') {
     return new Promise((resolve, reject) => {
-      // const baseURL = "https://api.12f.tech"
-      const baseURL = 'http://192.168.20.8:8080'
+      const baseURL = "https://api.12f.tech"
+      // const baseURL = 'http://192.168.20.8:8080'
       wx.request({
         url: baseURL + api,
         method: method,
@@ -102,6 +102,16 @@ App({
           'Content-Type': contentType
         },
         success: (res) => {
+          // 检查接口返回的业务码或HTTP状态码
+          if (res.statusCode === 401 || (res.data && res.data.code === 401)) {
+            this.handleAuthError();
+            resolve({
+              errMsg: '登录失效',
+              statusCode: 401
+            });
+            return;
+          }
+
           if (res.statusCode === 200) {
             console.log("调用api成功", baseURL + api)
             console.log("调用结果", res.data)
@@ -115,18 +125,62 @@ App({
           }
         },
         fail: (err) => {
-          console.error("api调用失败", baseURL + api, err)
+          console.error("api_fail", err)
+
+          // 弹出连接失败提示
+          wx.showModal({
+            title: '连接失败',
+            content: '连接服务器失败，请检查网络或联系客服',
+            showCancel: false,
+            confirmText: '确定'
+          });
+
           reject({
             errMsg: err.errMsg || '网络请求失败',
             statusCode: -1
           });
-        },
-        complete: (res) => {
-          // console.log("url",baseURL+api)
-          // console.log("data",data)
         }
       })
     })
+  },
+
+  // 处理登录失效
+  handleAuthError() {
+    if (this.globalData.isShowingLoginModal) return;
+    this.globalData.isShowingLoginModal = true;
+
+    wx.showModal({
+      title: '登录失效',
+      content: '您的登录信息已过期，请重新登录。',
+      confirmText: '去登录',
+      cancelText: '取消',
+      success: (res) => {
+        if (res.confirm) {
+          wx.reLaunch({
+            url: '/pages/login/login'
+          });
+        } else if (res.cancel) {
+          // 取消后清除本地用户信息缓存
+          this.clearUserCache();
+        }
+      },
+      complete: () => {
+        this.globalData.isShowingLoginModal = false;
+      }
+    });
+  },
+
+  // 清除用户缓存
+  clearUserCache() {
+    wx.removeStorageSync('userInfo');
+    wx.removeStorageSync('hasUserInfo');
+    wx.removeStorageSync('token');
+    wx.removeStorageSync('clientid');
+    this.globalData.userInfo = '';
+    this.globalData.hasUserInfo = false;
+    this.globalData.token = '';
+    this.globalData.clientid = '';
+    console.log('用户缓存已清除');
   },
 
   // 获取系统信息
@@ -161,17 +215,13 @@ App({
 
   // 退出登录
   logout() {
-    // 清除全局数据
-    this.globalData.userInfo = null;
-    this.globalData.hasUserInfo = false;
+    // 清除本地缓存和全局状态
+    this.clearUserCache();
 
-    // 清除本地缓存
-    wx.removeStorageSync('userInfo');
-    wx.removeStorageSync('hasUserInfo');
-    wx.removeStorageSync('token');
-    wx.removeStorageSync('clientid');
+    // 额外清除业务缓存
     wx.removeStorageSync('myProductsList');
-    wx.removeStorageSync('selectedDeviceImei')
+    wx.removeStorageSync('selectedDeviceImei');
+
     // 显示提示
     wx.showToast({
       title: '已退出登录',
@@ -183,6 +233,5 @@ App({
     setTimeout(() => {
       wx.navigateBack();
     }, 1500);
-
   }
 });
