@@ -16,7 +16,10 @@ Page({
     canSubmit: false,
     isSubmitting: false,
     location: null, // 存储定位信息
-    snError: ''
+    snError: '',
+    showPasswordModal: false,
+    inputPassword: '',
+    passwordFocus: false
   },
 
   onLoad() {
@@ -221,6 +224,32 @@ Page({
     this.startSubmit();
   },
 
+  // 显示密码弹窗
+  showPasswordModal() {
+    this.setData({
+      showPasswordModal: true,
+      inputPassword: '',
+      passwordFocus: true
+    });
+  },
+
+  // 关闭密码弹窗
+  closePasswordModal() {
+    this.setData({
+      showPasswordModal: false,
+      inputPassword: '',
+      passwordFocus: false
+    });
+  },
+
+  // 密码输入处理
+  onPasswordInput(e) {
+    this.setData({
+      inputPassword: e.detail.value
+    });
+  },
+
+  // 提交表单准备阶段
   async startSubmit() {
     const snRegex = /^\d{6}MO\d{14}$/;
     const sn = this.data.formData.productCode.trim();
@@ -229,13 +258,27 @@ Page({
       return;
     }
 
+    // 显示自定义确认弹窗
+    this.showPasswordModal();
+  },
+
+  // 确认激活执行
+  async confirmActivation() {
+    const password = this.data.inputPassword.trim();
+    if (!password || password.length !== 6) {
+      wx.showToast({ title: '请输入6位数字密码', icon: 'none' });
+      return;
+    }
+
     this.setData({ isSubmitting: true });
+    this.closePasswordModal();
     wx.showLoading({ title: '正在激活...' });
 
     try {
-      // 调用新的绑定接口，仅需提交 SN 码
+      // 调用新的绑定接口，提交 SN 码和密码
       const result = await app.apiRequest("/pro/banding/bind", "POST", {
-        sn: this.data.formData.productCode
+        sn: this.data.formData.productCode,
+        password: password
       });
 
       console.log('绑定结果:', result);

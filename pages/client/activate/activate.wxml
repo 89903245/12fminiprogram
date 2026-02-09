@@ -70,5 +70,29 @@
     </view>
 
   </view>
+
+  <!-- 自定义激活密码弹窗 -->
+  <view class="custom-modal" wx:if="{{showPasswordModal}}">
+    <view class="modal-mask"></view>
+    <view class="modal-content">
+      <view class="modal-header">请输入密码进行激活</view>
+      <view class="modal-body">
+        <view class="modal-tips">请输入设备对应的IMEI后6位</view>
+        <input 
+          class="modal-input" 
+          type="number" 
+          maxlength="6" 
+          placeholder="6位数字密码" 
+          focus="{{passwordFocus}}"
+          value="{{inputPassword}}"
+          bindinput="onPasswordInput"
+        />
+      </view>
+      <view class="modal-footer">
+        <button class="modal-btn cancel" bindtap="closePasswordModal">取消</button>
+        <button class="modal-btn confirm" bindtap="confirmActivation">确认激活</button>
+      </view>
+    </view>
+  </view>
 </view>
 

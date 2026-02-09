@@ -96,7 +96,8 @@ Page({
             wx.showLoading({ title: '正在激活...' });
 
             // 2. 激活接口
-            const activateRes = await deviceApi.activateDevice(sn);
+            const password = imei.substring(imei.length - 6);
+            const activateRes = await deviceApi.activateDevice(sn, password);
             console.log('激活结果:', activateRes);
 
             if (activateRes.code !== 200 && activateRes.code !== 0) {
