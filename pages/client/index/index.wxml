@@ -6,9 +6,8 @@
   </view>
   
   <!-- 故障警告 -->
-  <view wx:if="{{showFaultAlert && currentFaultInfo}}" class="fault-alert-overlay" catchtap="closeFaultAlert">
+  <!-- <view wx:if="{{showFaultAlert && currentFaultInfo}}" class="fault-alert-overlay" catchtap="closeFaultAlert">
     <view class="fault-alert-container" catchtap>
-      <!-- 头部 -->
       <view class="fault-alert-header">
         <view class="fault-icon-container">
           <image class="fault-icon" src="/images/icons/warning.png" mode="aspectFit"></image>
@@ -22,7 +21,6 @@
         </view>
       </view>
 
-      <!-- 视频展示区 (如果存在) -->
       <view class="fault-section" wx:if="{{currentFaultInfo.videoUrl}}">
         <view class="fault-section-title">
           <text class="section-icon">🎬</text>
@@ -37,7 +35,6 @@
         ></video>
       </view>
 
-      <!-- 故障原因 -->
       <view class="fault-section">
         <view class="fault-section-title">
           <text class="section-icon">⚠️</text>
@@ -46,7 +43,6 @@
         <text class="fault-cause">{{currentFaultInfo.cause}}</text>
       </view>
 
-      <!-- 解决方案 -->
       <view class="fault-section">
         <view class="fault-section-title">
           <text class="section-icon">🔧</text>
@@ -60,7 +56,6 @@
         </view>
       </view>
 
-      <!-- 底部按钮 -->
       <view class="fault-alert-footer">
         <button class="fault-btn fault-btn-secondary" bindtap="closeFaultAlert">
           暂时忽略
@@ -70,7 +65,7 @@
         </button>
       </view>
     </view>
-  </view>
+  </view> -->
 
   <!-- 远程遥控界面 -->
   <view class="section remote-control-section" style="transform: scale({{scaleFactor}}); transform-origin: top center; min-height: {{containerHeight}};">
@@ -134,7 +129,7 @@
                   </view>
                   <view class="info-row">
                     <text class="info-label">设备型号：</text>
-                    <text class="info-value">{{item.sn}}</text>
+                    <text class="info-value">{{item.modelName}}</text>
                   </view>
                   <view class="info-row">
                     <text class="info-label">激活日期：</text>
@@ -214,7 +209,8 @@
         </view>
         <view class="display-item fault-status" >
           <text class="display-label-mini" >故障码</text>
-          <text class="display-value fault-code {{deviceStatus.err > 0 ? 'error' : 'nomal'}}">{{deviceStatus.err > 0 ? 'E' + deviceStatus.err : '--'}}</text>
+          <!-- <text class="display-value fault-code {{deviceStatus.err > 0 ? 'error' : 'nomal'}}">{{deviceStatus.err > 0 ? 'E' + deviceStatus.err : '--'}}</text> -->
+          <text class="display-value fault-code {{deviceStatus.err > 0 ? 'error' : 'nomal'}}">--</text>
         </view>
         <!-- <view class="display-item">
           <text class="display-label">设备状态</text>
