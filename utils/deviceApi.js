@@ -65,11 +65,42 @@ function unbind4GDevice(sn) {
 }
 
 /**
+ * 检查蓝牙设备绑定记录
+ */
+function checkBluetoothBinding(sn, btName, mac) {
+    let url = `/pro/btActive/isFirstBinding?sn=${sn}&btName=${encodeURIComponent(btName || '')}`;
+    if (mac) url += `&mac=${encodeURIComponent(mac)}`;
+    return app.apiRequest(url, 'GET');
+}
+
+/**
+ * 查询设备密码是否存在 (及类型)
+ */
+function checkPasswordExistence(sn, btName, mac) {
+    let url = `/pro/btActive/passwordType?sn=${sn}&btName=${encodeURIComponent(btName || '')}`;
+    if (mac) url += `&mac=${encodeURIComponent(mac)}`;
+    return app.apiRequest(url, 'GET');
+}
+
+/**
  * 蓝牙激活接口
  */
 function activateBluetoothDevice(params) {
-    const { sn, longitude, latitude, btName, uuid } = params;
-    return app.apiRequest(`/pro/btActive/activate?sn=${sn}&longitude=${longitude}&latitude=${latitude}&btName=${encodeURIComponent(btName || '')}&uuid=${uuid || ''}`, 'POST');
+    const { sn, longitude, latitude, btName, mac, numericPassword, gesturePassword, isOwner } = params;
+    let url = `/pro/btActive/activate?sn=${sn}&longitude=${longitude}&latitude=${latitude}&btName=${encodeURIComponent(btName || '')}`;
+    if (mac) {
+        url += `&mac=${encodeURIComponent(mac)}`;
+    }
+    if (numericPassword) {
+        url += `&numericPassword=${numericPassword}`;
+    }
+    if (gesturePassword) {
+        url += `&gesturePassword=${gesturePassword}`;
+    }
+    if (isOwner !== undefined && isOwner !== null) {
+        url += `&isOwner=${isOwner}`;
+    }
+    return app.apiRequest(url, 'POST');
 }
 
 module.exports = {
@@ -80,5 +111,7 @@ module.exports = {
     bind4GDevice,
     activateDevice,
     activateBluetoothDevice,
+    checkBluetoothBinding,
+    checkPasswordExistence,
     unbind4GDevice
 };

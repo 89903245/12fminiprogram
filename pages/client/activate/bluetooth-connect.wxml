@@ -76,4 +76,71 @@
     </view>
     <button class="activation-btn-confirm" bindtap="confirmActivation">确认激活</button>
   </view>
+
+  <!-- 密码弹窗 -->
+  <view class="password-modal-mask" wx:if="{{showPasswordModal}}">
+    <view class="password-modal">
+      <view class="modal-header">
+        <text class="modal-title">{{passwordMode === 'set' ? '安全设置' : '身份验证'}}</text>
+        <view class="modal-close" bindtap="closePasswordModal">×</view>
+      </view>
+      
+      <view class="modal-body">
+        <view class="password-type-toggle" wx:if="{{hasBothPasswords || passwordMode === 'set'}}">
+          <view class="toggle-item {{passwordType === 'numeric' ? 'active' : ''}}" bindtap="switchPasswordType" data-type="numeric" wx:if="{{passwordMode === 'set' || showNumericOption}}">数字密码</view>
+          <view class="toggle-item {{passwordType === 'gesture' ? 'active' : ''}}" bindtap="switchPasswordType" data-type="gesture" wx:if="{{passwordMode === 'set' || showGestureOption}}">手势密码</view>
+        </view>
+
+        <view class="password-tip">
+          <text class="tip-title">{{passwordMode === 'set' ? (passwordType === 'numeric' ? '设置数字密码' : '设置手势密码') : '身份验证'}}</text>
+          <text class="tip-content" wx:if="{{passwordMode === 'set'}}">{{passwordType === 'numeric' ? '请设置6-11位数字密码，留空则不设。' : '请设置手势密码（按顺序点击圆点），留空则不设。'}}</text>
+          <text class="tip-content" wx:else>该设备已开启{{passwordType === 'gesture' ? '手势' : '安全'}}保护，请完成后完成激活。</text>
+        </view>
+        
+        <!-- 数字密码输入 -->
+        <view class="input-container" wx:if="{{passwordType === 'numeric'}}">
+          <input 
+            class="password-input {{passwordError ? 'error' : ''}}" 
+            type="number" 
+            password 
+            maxlength="11" 
+            placeholder="{{passwordMode === 'set' ? '选填 (6-11位数字)' : '请输入密码'}}" 
+            value="{{passwordInput}}"
+            bindinput="onPasswordInput"
+            focus="{{showPasswordModal && passwordType === 'numeric'}}"
+          />
+        </view>
+
+        <!-- 手势密码区域 -->
+        <view class="gesture-container" wx:if="{{passwordType === 'gesture'}}">
+          <view class="gesture-board" 
+            bindtouchstart="onGestureTouchStart" 
+            bindtouchmove="onGestureTouchMove" 
+            bindtouchend="onGestureTouchEnd"
+            id="gestureBoard"
+          >
+            <canvas canvas-id="gestureCanvas" class="gesture-canvas"></canvas>
+            <view class="gesture-grid">
+              <view 
+                wx:for="{{[1,2,3,4,5,6,7,8,9]}}" 
+                wx:key="*this" 
+                class="gesture-dot-item"
+              >
+                <view class="dot-inner {{gestureActive[item] ? 'active' : ''}}"></view>
+              </view>
+            </view>
+          </view>
+          <view class="gesture-status">
+            {{gesturePath ? '已采集 ' + gesturePath.length + ' 个点' : '请滑动绘制手势'}}
+          </view>
+          <view class="gesture-reset" bindtap="resetGesture">重新绘制</view>
+        </view>
+      </view>
+      
+      <view class="modal-footer">
+        <button class="modal-btn modal-btn-cancel" bindtap="closePasswordModal">取消</button>
+        <button class="modal-btn modal-btn-confirm" bindtap="submitPassword">确认激活</button>
+      </view>
+    </view>
+  </view>
 </view>

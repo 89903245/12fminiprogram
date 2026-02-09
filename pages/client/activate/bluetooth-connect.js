@@ -23,7 +23,21 @@ Page({
 
     // 确认激活按钮显示
     showConfirmActivationBtn: false,
-    preserveConnection: false // 是否在跳转时保留蓝牙连接
+    preserveConnection: false, // 是否在跳转时保留蓝牙连接
+
+    // 密码相关
+    showPasswordModal: false,
+    passwordMode: '', // 'set' (第一拥有者设置) 或 'verify' (普通用户输入)
+    passwordType: 'numeric', // 'numeric' 或 'gesture'
+    passwordInput: '',
+    gestureActive: {}, // 选中的点
+    gestureOrder: {}, // 点击顺序
+    gesturePath: '', // 最终手势路径 (例如 "1256")
+    hasBothPasswords: false,
+    showNumericOption: true,
+    showGestureOption: true,
+    passwordError: '',
+    pendingActivationParams: null
   },
 
   onLoad() {
@@ -191,6 +205,9 @@ Page({
               const existingIndex = list.findIndex(d => d.deviceId === device.deviceId);
               if (existingIndex === -1) {
                 console.log("[蓝牙激活] 发现设备:", device);
+                if (device.advertisData) {
+                  console.log("[蓝牙激活] 设备广播数据(Hex):", this.ab2hex(device.advertisData));
+                }
                 // 保存RSSI信号强度
                 device.rssi = device.RSSI || 0;
                 list.push(device);
@@ -375,7 +392,16 @@ Page({
       timeout: 15000, // 设置15秒超时
       success: (res) => {
         clearTimeout(connectionTimeout); // 清除超时计时器
-        console.log('[蓝牙激活] 蓝牙连接成功', res);
+        console.log('[蓝牙激活] 蓝牙连接成功, 返回结果:', res);
+        console.log('[蓝牙激活] 连接设备完整信息:', device);
+
+        if (device && device.advertisData) {
+          const hex = this.ab2hex(device.advertisData);
+          console.log('[蓝牙激活] 广播包数据(Hex):', hex);
+          // 尝试解析常见 OEM 信息，如果以后有特定格式可以在此扩展
+        } else {
+          console.log('[蓝牙激活] 该设备未携带广播包数据(advertisData)');
+        }
 
         this.setData({
           connectedDevice: device,
@@ -436,7 +462,8 @@ Page({
     wx.getBLEDeviceServices({
       deviceId,
       success: (res) => {
-        console.log('[蓝牙激活] 获取服务列表成功', res.services);
+        console.log('[蓝牙激活] 获取服务列表成功. 总计:', res.services.length, '个服务');
+        console.log('[蓝牙激活] 完整服务列表详情:', res.services);
         if (res.services.length > 0) {
           const serviceId = res.services[1] ? res.services[1].uuid : res.services[0].uuid;
           this.setData({ serviceId });
@@ -452,7 +479,8 @@ Page({
       deviceId,
       serviceId,
       success: (res) => {
-        console.log('[蓝牙激活] 获取特征值成功', res.characteristics);
+        console.log('[蓝牙激活] 获取特征值成功. 该服务下总计:', res.characteristics.length, '个特征值');
+        console.log('[蓝牙激活] 完整特征值详情:', res.characteristics);
         const writeChar = res.characteristics.find(c => c.properties.write);
         if (writeChar) {
           this.setData({ characteristicId: writeChar.uuid });
@@ -728,184 +756,465 @@ Page({
   },
 
   /**
-   * 确认激活
+   * 确认激活 (触发检查和密码流程)
    */
   async confirmActivation() {
     console.log('[蓝牙激活] 开始执行激活流程');
-    // 验证SN码
     if (!this.data.activationSn) {
-      console.error('[蓝牙激活] 激活失败: 未输入SN码');
       wx.showToast({ title: '请输入设备SN码', icon: 'none' });
       return;
     }
 
-    // 1. 立即停止蜂鸣器指令
-    this.stopBeepCommand();
+    const device = this.data.connectedDevice;
+    if (!device) {
+      wx.showToast({ title: '蓝牙连接已断开，请重连', icon: 'none' });
+      return;
+    }
 
-    wx.showLoading({ title: '正在激活...', mask: true });
+    this.stopBeepCommand();
+    wx.showLoading({ title: '检测激活状态...', mask: true });
 
     try {
       // 获取定位
-      console.log('[蓝牙激活] 步骤0: 正在获取地理位置...');
       const location = await new Promise((resolve, reject) => {
         wx.getLocation({
           type: 'gcj02',
-          success: (res) => {
-            console.log('[蓝牙激活] 获取位置成功:', res);
-            resolve(res);
-          },
-          fail: (err) => {
-            console.error('[蓝牙激活] 获取位置失败:', err);
-            reject(new Error('请授权位置信息以便记录激活地点'));
-          }
+          success: resolve,
+          fail: () => reject(new Error('请授权位置信息以便记录激活地点'))
         });
       });
 
-      const device = this.data.connectedDevice;
-      if (!device) {
-        console.error('[蓝牙激活] 激活失败: 蓝牙连接已断开');
-        throw new Error('蓝牙连接已断开，请重连');
-      }
+      // 1. 检查绑定记录
+      console.log('[蓝牙激活] 正在检查绑定记录, SN:', this.data.activationSn);
+      // 获取真实的 MAC 地址 (适配 iOS/Android)
+      const deviceMac = this.getDeviceMac(device);
+      const bName = device.name || device.localName || ''; // 获取蓝牙的 name 字段
+      console.log('[蓝牙激活] 设备信息:', { bName, deviceMac });
 
-      // 2. 调用后端激活接口
-      console.log('[蓝牙激活] 步骤1: 正在调用后台激活接口...', {
-        sn: this.data.activationSn,
-        uuid: device.deviceId
-      });
-      const activeRes = await deviceApi.activateBluetoothDevice({
+      const checkRes = await deviceApi.checkBluetoothBinding(this.data.activationSn, bName, deviceMac);
+      console.log('[蓝牙激活] 检查记录返回:', checkRes);
+      wx.hideLoading();
+
+      const params = {
         sn: this.data.activationSn,
         longitude: location.longitude,
         latitude: location.latitude,
-        btName: device.name || device.localName,
-        uuid: device.deviceId
+        btName: bName, // btName 传入蓝牙 Name 字段
+        mac: deviceMac, // 额外传入真实 MAC 地址
+        deviceName: bName // 记录设备显示名称
+      };
+
+      if (checkRes && (checkRes.code === 0 || checkRes.code === 200)) {
+        const data = checkRes.data || {};
+        const { hasBinding, isOwner, snCorrect, hasOwnerRecord } = data;
+
+        // 场景 A: 当前用户已绑定过该设备
+        if (hasBinding && isOwner) {
+          wx.showToast({ title: '该设备您已绑定过', icon: 'none', duration: 3000 });
+          return;
+        }
+
+        // 定义校验密码并打开弹窗的内部函数
+        const checkAndShowVerify = async () => {
+          wx.showLoading({ title: '查询安全设置...', mask: true });
+          const existRes = await deviceApi.checkPasswordExistence(this.data.activationSn, bName, deviceMac);
+          wx.hideLoading();
+
+          if (existRes && (existRes.code === 0 || existRes.code === 200)) {
+            const pwdData = existRes.data || {};
+            const hasNum = !!pwdData.hasNumericPassword;
+            const hasGes = !!pwdData.hasGesturePassword;
+
+            if (hasNum || hasGes) {
+              this.setData({
+                showPasswordModal: true,
+                passwordMode: 'verify',
+                passwordType: hasGes && !hasNum ? 'gesture' : 'numeric',
+                hasBothPasswords: hasNum && hasGes,
+                showNumericOption: hasNum,
+                showGestureOption: hasGes,
+                passwordInput: '',
+                gestureActive: {},
+                gesturePath: '',
+                passwordError: '',
+                pendingActivationParams: { ...params, isOwner: 0 } // 需要输入密码的用户设置为非拥有者
+              }, () => {
+                if (this.data.passwordType === 'gesture') {
+                  setTimeout(() => {
+                    this.initGestureDots();
+                  }, 300);
+                }
+              });
+            } else {
+              // 密码不存在，直接激活
+              this.executeFinalActivation({ ...params, isOwner: 0 });
+            }
+          } else {
+            throw new Error(existRes ? existRes.msg : '查询密码状态失败');
+          }
+        };
+
+        // 场景 B: 存在绑定记录但不是本人，且输入 SN 正确
+        if (hasBinding && !isOwner && snCorrect) {
+          await checkAndShowVerify();
+          return;
+        }
+
+        // 场景 C: 无绑定记录
+        if (!hasBinding) {
+          if (hasOwnerRecord) {
+            // 该设备已有其他拥有者，进行验证
+            await checkAndShowVerify();
+          } else {
+            // 该设备无任何拥有者，进行设置
+            this.setData({
+              showPasswordModal: true,
+              passwordMode: 'set',
+              passwordType: 'numeric',
+              hasBothPasswords: true,
+              showNumericOption: true,
+              showGestureOption: true,
+              passwordInput: '',
+              gestureActive: {},
+              gesturePath: '',
+              passwordError: '',
+              pendingActivationParams: { ...params, isOwner: 1 } // 设置密码的用户认定为拥有者
+            });
+          }
+          return;
+        }
+
+        // 其他异常情况 (如 SN 不正确)
+        if (!snCorrect && hasBinding) {
+          wx.showToast({ title: '匹配记录SN不一致，请核对', icon: 'none', duration: 2500 });
+          return;
+        }
+
+        // 兜底直接激活 (此时 hasBinding 为 false 且无 hasOwnerRecord)
+        this.executeFinalActivation(params);
+      } else {
+        throw new Error(checkRes ? checkRes.msg : '检查状态失败，请重试');
+      }
+    } catch (error) {
+      wx.hideLoading();
+      wx.showToast({
+        title: error.message || '操作失败',
+        icon: 'none',
+        duration: 2000
+      });
+    }
+  },
+
+  /**
+   * 切换密码类型 (数字/手势)
+   */
+  switchPasswordType(e) {
+    const type = e.currentTarget.dataset.type;
+    this.setData({
+      passwordType: type,
+      passwordInput: '',
+      gestureActive: {},
+      gestureOrder: {},
+      gesturePath: '',
+      passwordError: ''
+    }, () => {
+      if (type === 'gesture') {
+        setTimeout(() => {
+          this.initGestureDots();
+        }, 100);
+      }
+    });
+  },
+
+  /**
+   * 初始化手势点坐标
+   */
+  initGestureDots() {
+    const query = wx.createSelectorQuery().in(this);
+    query.select('#gestureBoard').boundingClientRect();
+    query.selectAll('.gesture-dot-item').boundingClientRect(); // 使用格子容器计算中心，不受 dot-inner 阴影或缩放影响
+    query.select('.dot-inner').boundingClientRect();
+    query.exec((res) => {
+      if (res[0] && res[1] && res[1].length > 0) {
+        const board = res[0];
+        const dotItems = res[1];
+        const sampleDot = res[2] || { width: 40 }; // 兜底
+
+        this.gestureBoard = board;
+        this.dotsData = dotItems.map((item, index) => ({
+          id: index + 1,
+          centerX: item.left + item.width / 2 - board.left,
+          centerY: item.top + item.height / 2 - board.top,
+          radius: (sampleDot.width || item.width * 0.4) / 2 // 判定半径使用实际圆点的大小
+        }));
+        console.log('[手势] 初始化点位完成:', this.dotsData.length, '个点');
+      }
+    });
+  },
+
+  onGestureTouchStart(e) {
+    if (this.data.passwordMode === 'verify' && this.data.gesturePath) {
+      this.resetGesture();
+    }
+    this.processGestureTouch(e.touches[0]);
+  },
+
+  onGestureTouchMove(e) {
+    this.processGestureTouch(e.touches[0]);
+  },
+
+  onGestureTouchEnd() {
+    this.drawGesture(null); // 清除最后的浮动线
+  },
+
+  processGestureTouch(touch) {
+    if (!this.dotsData) return;
+
+    const x = touch.clientX - this.gestureBoard.left;
+    const y = touch.clientY - this.gestureBoard.top;
+
+    // 检测是否触碰了某个圆点
+    const hitDot = this.dotsData.find(dot => {
+      const distance = Math.sqrt(Math.pow(x - dot.centerX, 2) + Math.pow(y - dot.centerY, 2));
+      return distance < dot.radius; // 判定范围与实际显示的点大小保持一致
+    });
+
+    if (hitDot && !this.data.gestureActive[hitDot.id]) {
+      const { gesturePath } = this.data;
+      const newPath = gesturePath + hitDot.id;
+
+      this.setData({
+        [`gestureActive.${hitDot.id}`]: true,
+        gesturePath: newPath,
+        passwordError: ''
       });
 
+      // 触感反馈
+      wx.vibrateShort({ type: 'light' });
+    }
+
+    this.drawGesture({ x, y });
+  },
+
+  /**
+   * 绘制手势路径
+   */
+  drawGesture(currentPos) {
+    if (!this.dotsData) return;
+    const ctx = wx.createCanvasContext('gestureCanvas', this);
+    const { gesturePath } = this.data;
+
+    // 清除画布 - 微信 context.draw(false) 默认清空
+    if (gesturePath.length === 0 && !currentPos) {
+      ctx.draw();
+      return;
+    }
+
+    if (gesturePath.length > 0) {
+      ctx.setStrokeStyle('#1890ff');
+      ctx.setLineWidth(3);
+      ctx.setLineCap('round');
+      ctx.setLineJoin('round');
+
+      ctx.beginPath();
+      for (let i = 0; i < gesturePath.length; i++) {
+        const dotId = parseInt(gesturePath[i]);
+        const dot = this.dotsData[dotId - 1];
+        if (i === 0) {
+          ctx.moveTo(dot.centerX, dot.centerY);
+        } else {
+          ctx.lineTo(dot.centerX, dot.centerY);
+        }
+      }
+
+      if (currentPos) {
+        const lastDotId = parseInt(gesturePath[gesturePath.length - 1]);
+        const lastDot = this.dotsData[lastDotId - 1];
+        ctx.moveTo(lastDot.centerX, lastDot.centerY);
+        ctx.lineTo(currentPos.x, currentPos.y);
+      }
+      ctx.stroke();
+    }
+    ctx.draw();
+  },
+
+  /**
+   * 重置手势
+   */
+  resetGesture() {
+    this.setData({
+      gestureActive: {},
+      gestureOrder: {},
+      gesturePath: '',
+      passwordError: ''
+    });
+    this.drawGesture(null);
+  },
+
+  /**
+   * 提交密码 (设置或验证)
+   */
+  async submitPassword() {
+    const { passwordInput, passwordMode, passwordType, gesturePath, pendingActivationParams } = this.data;
+    const finalParams = { ...pendingActivationParams };
+
+    if (passwordType === 'numeric') {
+      if (passwordInput) {
+        if (passwordInput.length < 6 || passwordInput.length > 11) {
+          wx.showToast({ title: '密码应为6-11位数字', icon: 'none' });
+          return;
+        }
+        if (!/^\d+$/.test(passwordInput)) {
+          wx.showToast({ title: '密码仅支持数字', icon: 'none' });
+          return;
+        }
+      } else if (passwordMode === 'verify') {
+        wx.showToast({ title: '请输入连接密码', icon: 'none' });
+        return;
+      }
+      finalParams.numericPassword = passwordInput;
+    } else {
+      // 手势模式
+      if (!gesturePath && passwordMode === 'verify') {
+        wx.showToast({ title: '请绘制手势路径', icon: 'none' });
+        return;
+      }
+      if (gesturePath && gesturePath.length < 3) {
+        wx.showToast({ title: '手势路径过短', icon: 'none' });
+        return;
+      }
+      // 将 "123" 格式化为 "1-2-3"
+      finalParams.gesturePassword = gesturePath.split('').join('-');
+    }
+
+    finalParams.passwordType = passwordType;
+
+    // 执行激活逻辑，如果成功则关闭弹窗
+    const success = await this.executeFinalActivation(finalParams);
+    if (success) {
+      this.setData({
+        showPasswordModal: false,
+        passwordInput: '',
+        gesturePath: '',
+        gestureActive: {},
+        passwordError: ''
+      });
+      this.drawGesture(null);
+    }
+  },
+
+  /**
+   * 关闭密码弹窗
+   */
+  closePasswordModal() {
+    this.setData({ showPasswordModal: false, passwordInput: '', passwordError: '' });
+  },
+
+  /**
+   * 密码输入处理
+   */
+  onPasswordInput(e) {
+    this.setData({ passwordInput: e.detail.value, passwordError: '' });
+  },
+
+  /**
+   * 执行最终激活逻辑
+   */
+  async executeFinalActivation(params) {
+    wx.showLoading({ title: '正在激活...', mask: true });
+
+    try {
+      const device = this.data.connectedDevice;
+      if (!device) {
+        throw new Error('蓝牙连接已断开，请重连');
+      }
+
+      // 1. 调用后端激活接口
+      console.log('[蓝牙激活] 最终步骤: 调用后台激活接口...', params);
+      const activeRes = await deviceApi.activateBluetoothDevice(params);
+
       if (!activeRes || (activeRes.code !== 0 && activeRes.code !== 200)) {
-        console.error('[蓝牙激活] 步骤1失败: 后台激活响应异常', activeRes);
         throw new Error(activeRes.msg || activeRes.errMsg || '服务器激活失败');
       }
-      console.log('[蓝牙激活] 步骤1成功: 后台激活完成');
 
-      // 3. 发送蓝牙开机指令（第二步）
-      console.log('[蓝牙激活] 步骤2: 正在发送蓝牙开机指令...');
+      // 检查具体的业务执行结果
+      if (activeRes.data && (activeRes.data.success === false || activeRes.data.success === 'false')) {
+        throw new Error('连接失败');
+      }
+
+      console.log('[蓝牙激活] 后台激活完成');
+
+      // 2. 发送蓝牙开机指令
       wx.showLoading({ title: '正在初始化设备...' });
       try {
         await this.sendActivationCommand(device);
-        console.log('[蓝牙激活] 步骤2成功: 蓝牙开机指令已发送');
       } catch (err) {
-        console.error('[蓝牙激活] 步骤2失败: 蓝牙开机指令发送失败', err);
-        throw new Error('蓝牙开机指令发送失败，请检查连接');
+        throw new Error('蓝牙开机指令发送失败');
       }
 
-      // 等待一小段时间
       await new Promise(resolve => setTimeout(resolve, 500));
 
-      // 4. 发送蓝牙解锁指令（第三步）
-      console.log('[蓝牙激活] 步骤3: 正在发送蓝牙解锁指令...');
+      // 3. 发送蓝牙解锁指令
       try {
         await this.sendShutdownCommand(device);
-        console.log('[蓝牙激活] 步骤3成功: 蓝牙解锁指令已发送');
       } catch (err) {
-        console.error('[蓝牙激活] 步骤3失败: 蓝牙解锁指令发送失败', err);
-        throw new Error('蓝牙解锁指令发送失败，请检查连接');
+        throw new Error('蓝牙解锁指令发送失败');
       }
 
-      // 等待一小段时间确保指令执行
       await new Promise(resolve => setTimeout(resolve, 500));
 
-      // 5. 保存蓝牙设备到缓存（设备列表从缓存读取）
-      console.log('[蓝牙激活] 步骤4: 正在保存设备到本地缓存...');
-      const deviceNumber = this.data.activationSn.length >= 4
-        ? this.data.activationSn.slice(-4)
-        : this.data.activationSn.slice(-this.data.activationSn.length);
-
+      // 4. 保存到本地缓存
+      const deviceNumber = params.sn.length >= 4 ? params.sn.slice(-4) : params.sn;
       const now = new Date();
       const activationDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
       const bluetoothDevice = {
         id: 'bt_' + device.deviceId,
         name: device.name || device.localName || ('驻车空调' + deviceNumber),
-        sn: this.data.activationSn,
+        sn: params.sn,
         imei: device.deviceId,
         deviceId: device.deviceId,
         activationDate: activationDate,
-        warrantyDate: '--',
-        image: '',
         status: 'active',
-        online: false,
-        connectionType: 'bluetooth',
-        signalStrength: 0
+        connectionType: 'bluetooth'
       };
 
-      // 保存到本地Storage
       let savedBTDevices = wx.getStorageSync('savedBTDevices') || [];
-      const existingIndex = savedBTDevices.findIndex(d => d.deviceId === device.deviceId || d.sn === this.data.activationSn);
+      const existingIndex = savedBTDevices.findIndex(d => d.deviceId === device.deviceId || d.sn === params.sn);
 
       if (existingIndex === -1) {
         savedBTDevices.push(bluetoothDevice);
-        console.log('[蓝牙激活] 步骤4成功: 新设备已添加到本地列表', bluetoothDevice);
       } else {
         savedBTDevices[existingIndex] = bluetoothDevice;
-        console.log('[蓝牙激活] 步骤4成功: 设备信息已在本地更新', bluetoothDevice);
       }
 
       wx.setStorageSync('savedBTDevices', savedBTDevices);
       wx.setStorageSync('selectedDeviceImei', bluetoothDevice.sn);
-      console.log('[蓝牙激活] 本地缓存持久化完成');
 
-      // 6. 激活完成
-      console.log('[蓝牙激活] 全部流程执行成功，准备返回主界面');
       wx.hideLoading();
-      wx.showToast({
-        title: '激活成功',
-        icon: 'success',
-        duration: 2000
-      });
+      wx.showToast({ title: '激活成功', icon: 'success', duration: 2000 });
 
-      // 延迟返回主界面
       setTimeout(() => {
-        // 直接连接刚激活的设备：将其设为当前选中设备
-        wx.setStorageSync('selectedDeviceImei', bluetoothDevice.sn);
-
-        // 停止激活页面的业务逻辑（蜂鸣和搜索），但保留物理连接
-        this.stopBeepCommand();
-        this.stopSearch();
-        this.stopBluetoothDataListener();
-
-        // 重要：不在这里断开连接，而是保持连接并更新全局状态，让首页可以直接使用
         app.globalData.isBluetoothConnected = true;
         app.globalData.bleDeviceId = device.deviceId;
         app.globalData.bleServiceId = this.data.serviceId;
         app.globalData.bleWriteCharId = this.data.characteristicId;
 
-        this.setData({
-          preserveConnection: true
-        });
-
-        // 返回主界面（现在已经连接）
-        wx.switchTab({
-          url: '/pages/client/index/index'
-        });
+        this.setData({ preserveConnection: true });
+        wx.switchTab({ url: '/pages/client/index/index' });
       }, 2000);
+
+      return true;
 
     } catch (error) {
       wx.hideLoading();
-      console.error('[蓝牙激活] 激活失败:', error);
-
-      let errorMsg = '激活失败，请重试';
-      if (typeof error === 'string') {
-        errorMsg = error;
-      } else if (error.errMsg) {
-        errorMsg = error.errMsg;
-      } else if (error.message) {
-        errorMsg = error.message;
-      }
-
+      // 使用 toast 提示错误，而不是弹窗内的小字
       wx.showToast({
-        title: errorMsg,
+        title: error.message || '激活失败',
         icon: 'none',
-        duration: 3000
+        duration: 2000
       });
+      return false;
     }
   },
 
@@ -1011,5 +1320,41 @@ Page({
         }
       });
     }
+  },
+  /**
+   * 适配 iOS 获取 MAC 地址
+   * Android 直接返回 deviceId (即 MAC)
+   * iOS 情况复杂，通常从 advertisData (广播包) 中解析真实的 MAC
+   */
+  getDeviceMac(device) {
+    const systemInfo = wx.getSystemInfoSync();
+    if (systemInfo.platform === 'ios') {
+      if (device && device.advertisData) {
+        const hex = this.ab2hex(device.advertisData);
+        // 大多数此类蓝牙模块将 MAC 地址放在广播包的最后 6 个字节
+        if (hex.length >= 12) {
+          const mac = hex.slice(-12).toUpperCase().match(/.{1,2}/g).join(':');
+          console.log('[蓝牙激活] iOS 平台解析出 MAC 地址:', mac);
+          return mac;
+        }
+      }
+      console.warn('[蓝牙激活] iOS 平台未能在广播包中解析出 MAC，将使用 UUID');
+      return device.deviceId; // 兜底返回 UUID
+    }
+    // Android 平台 deviceId 即为 MAC
+    return device.deviceId;
+  },
+
+  /**
+   * ArrayBuffer 转 16 进制字符串工具方法
+   */
+  ab2hex(buffer) {
+    const hexArr = Array.prototype.map.call(
+      new Uint8Array(buffer),
+      function (bit) {
+        return ('00' + bit.toString(16)).slice(-2);
+      }
+    );
+    return hexArr.join('');
   }
 });
