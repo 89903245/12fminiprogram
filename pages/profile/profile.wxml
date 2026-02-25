@@ -82,11 +82,11 @@
         <text class="menu-text">蓝牙硬件升级</text>
         <view class="arrow"></view>
       </view>
-      <view class="menu-item" hover-class="menu-item-hover" bindtap="goBluetoothActivate" wx:if="{{hasUserInfo}}">
+      <!-- <view class="menu-item" hover-class="menu-item-hover" bindtap="goBluetoothActivate" wx:if="{{hasUserInfo}}">
         <image class="menu-icon" src="/images/icons/wrench.png"></image>
         <text class="menu-text">蓝牙激活</text>
         <view class="arrow"></view>
-      </view>
+      </view> -->
     </view>
     <!-- 设置/退出组 -->
     <view class="menu-group">
