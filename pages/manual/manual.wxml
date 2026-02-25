@@ -40,8 +40,8 @@
     </view>
     
     <block wx:for="{{filteredFaultCodes}}" wx:key="id">
-      <view class="manual-card {{item.expanded ? 'expanded' : ''}}" bindtap="toggleExpand" data-index="{{index}}">
-        <view class="card-header">
+      <view class="manual-card {{item.expanded ? 'expanded' : ''}}">
+        <view class="card-header" bindtap="toggleExpand" data-index="{{index}}">
           <view class="code-badge">{{item.code}}</view>
           <view class="title-area">
             <text class="fault-title">{{item.title}}</text>
@@ -52,22 +52,17 @@
 
         <view class="card-body" wx:if="{{item.expanded}}">
           <!-- 视频展示区 -->
-          <view class="video-section">
+          <view class="video-section" wx:if="{{item.videoUrl}}">
             <view class="label">
               <view class="dot purple"></view>视频演示：
             </view>
             <view class="video-container">
               <video 
-                wx:if="{{item.videoUrl}}" 
                 src="{{item.videoUrl}}" 
                 class="fault-video" 
                 controls 
                 poster="/images/video-poster.png"
               ></video>
-              <view wx:else class="video-placeholder">
-                <image class="placeholder-icon" src="/images/icons/manual.png" mode="aspectFit"></image>
-                <text class="placeholder-text">暂无演示视频</text>
-              </view>
             </view>
           </view>
 
