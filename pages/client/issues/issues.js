@@ -61,9 +61,13 @@ Page({
     wx.chooseImage({
       count: count,
       sizeType: ['compressed'],
-      success: (res) => {
+      success: async (res) => {
+        const common = require('../../../utils/common.js');
+        const filteredPaths = await common.filterDuplicateImages(res.tempFilePaths, this.data.tempImages);
+        if (filteredPaths.length === 0) return;
+
         this.setData({
-          tempImages: this.data.tempImages.concat(res.tempFilePaths)
+          tempImages: this.data.tempImages.concat(filteredPaths)
         });
       }
     });

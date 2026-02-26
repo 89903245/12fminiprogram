@@ -44,6 +44,7 @@ Page({
       });
     }
 
+    this.getCurrentLocation();
     this.checkCanSubmit();
   },
 
@@ -172,9 +173,14 @@ Page({
       count: maxCount,
       mediaType: ['image', 'video'],
       sourceType: ['camera', 'album'],
-      success: (res) => {
+      success: async (res) => {
+        const common = require('../../../utils/common.js');
         const newPaths = res.tempFiles.map(file => file.tempFilePath);
-        const newImages = [...currentImages, ...newPaths];
+
+        const filteredPaths = await common.filterDuplicateImages(newPaths, currentImages);
+        if (filteredPaths.length === 0) return;
+
+        const newImages = [...currentImages, ...filteredPaths];
         if (type === 'process') {
           this.setData({ 'formData.processImages': newImages });
         } else {
@@ -288,29 +294,21 @@ Page({
   async onSubmit(e) {
     if (!this.data.canSubmit) return;
 
-    // 再次检查定位，如果之前失败了
-    // if (!this.data.location) {
-    //   wx.showToast({
-    //     title: '正在获取定位...',
-    //     icon: 'loading'
-    //   });
-    //   this.getCurrentLocation();
-    //   // 给定位一点时间，或者直接允许提交但标记无定位
-    //   // 这里选择必须有定位才能提交
-    //   setTimeout(() => {
-    //     if (!this.data.location) {
-    //       wx.showToast({
-    //         title: '无法获取定位，请检查权限',
-    //         icon: 'none'
-    //       });
-    //     } else {
-    //       this.startSubmit();
-    //     }
-    //   }, 1000);
-    //   return;
-    // }
+    if (!this.data.location) {
+      wx.showToast({ title: '正在获取定位...', icon: 'loading' });
+      this.getCurrentLocation();
+      setTimeout(() => {
+        if (!this.data.location) {
+          wx.showToast({ title: '无法获取定位，请检查权限', icon: 'none' });
+        } else {
+          const formDataFromEvent = e.detail.value;
+          this.startSubmit(formDataFromEvent);
+        }
+      }, 1000);
+      return;
+    }
 
-    const formDataFromEvent = e.detail.value; // Get data from form submit event
+    const formDataFromEvent = e.detail.value;
     this.startSubmit(formDataFromEvent);
   },
 
@@ -324,6 +322,8 @@ Page({
       // const finishImageIds = await this.uploadImages(this.data.formData.finishImages);
       let processImgsUrl = processImageIds.map(res => typeof res === 'string' ? res : (res.url || (res.data && res.data.url)));
       // let finishImgsUrl = finishImageIds.map(res => typeof res === 'string' ? res : (res.url || (res.data && res.data.url)));
+
+      const { location } = this.data;
       // 2. 准备提交数据
       const payload = {
         productSn: eventData.productSn || this.data.formData.productCode,
@@ -333,7 +333,9 @@ Page({
         installProcessPhotos: processImgsUrl.join(','),
         // installCompletePhotos: finishImgsUrl.join(','),
         installStatus: "1", // 1 为已完成
-        installTime: new Date().toISOString()
+        installTime: new Date().toISOString(),
+        latitude: location ? location.latitude : null,
+        longitude: location ? location.longitude : null
       };
 
       console.log('正在发送安装记录:', payload);

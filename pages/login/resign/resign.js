@@ -111,10 +111,15 @@ Page({
       count: maxCount,
       sizeType: ['compressed'],
       sourceType: ['album', 'camera'],
-      success: (res) => {
+      success: async (res) => {
+        const common = require('../../../utils/common.js');
         const key = `formData.${type}`;
         const currentImages = this.data.formData[type];
-        const newImages = [...currentImages, ...res.tempFilePaths];
+
+        const filteredPaths = await common.filterDuplicateImages(res.tempFilePaths, currentImages);
+        if (filteredPaths.length === 0) return;
+
+        const newImages = [...currentImages, ...filteredPaths];
 
         // 限制最大数量
         if (newImages.length > maxCount) {

@@ -176,9 +176,15 @@ Page({
       sourceType: ['camera', 'album'],
       success: async (res) => {
         console.log("选择的图片", res.tempFiles);
+        const common = require('../../utils/common.js');
+        const newPaths = res.tempFiles.map(file => file.tempFilePath);
+        const filteredPaths = await common.filterDuplicateImages(newPaths, []);
+        if (filteredPaths.length === 0) return;
+        const validFiles = res.tempFiles.filter(item => filteredPaths.includes(item.tempFilePath));
+
         try {
           wx.showLoading({ title: '上传中...' });
-          const results = await this.uploadImages(res.tempFiles);
+          const results = await this.uploadImages(validFiles);
           console.log("上传成功结果:", results);
           wx.hideLoading();
           wx.showToast({ title: '上传完成' });

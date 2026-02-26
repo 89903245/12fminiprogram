@@ -170,8 +170,12 @@ Page({
       count: maxCount,
       sizeType: ['compressed'],
       sourceType: ['camera', 'album'],
-      success: (res) => {
-        const newImages = [...currentImages, ...res.tempFilePaths];
+      success: async (res) => {
+        const common = require('../../../utils/common.js');
+        const filteredPaths = await common.filterDuplicateImages(res.tempFilePaths, currentImages);
+        if (filteredPaths.length === 0) return;
+
+        const newImages = [...currentImages, ...filteredPaths];
         if (type === 'before') {
           this.setData({ 'formData.beforeImages': newImages });
         } else {
@@ -294,12 +298,8 @@ Page({
         beforeRepairPhoto: '',
         afterRepairPhoto: afterImageRes.join(','),
         repairTime: new Date().toISOString(),
-        params: {
-          latitude: location ? location.latitude : null,
-          longitude: location ? location.longitude : null,
-          address: location ? location.address : '',
-          workerPhone: this.data.formData.workerPhone // Keep worker phone in params if needed
-        }
+        latitude: location ? location.latitude : null,
+        longitude: location ? location.longitude : null
       };
 
       const result = await formAPI.uploadMaintenanceForm(submitData);

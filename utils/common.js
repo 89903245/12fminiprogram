@@ -8,7 +8,7 @@
  */
 function formatDate(date, format = 'YYYY-MM-DD') {
   if (!date) return '';
-  
+
   const d = new Date(date);
   if (isNaN(d.getTime())) return '';
 
@@ -36,7 +36,7 @@ function formatDate(date, format = 'YYYY-MM-DD') {
  */
 function formatTime(date, format = 'HH:mm:ss') {
   if (!date) return '';
-  
+
   const d = new Date(date);
   if (isNaN(d.getTime())) return '';
 
@@ -57,7 +57,7 @@ function formatTime(date, format = 'HH:mm:ss') {
  */
 function formatRelativeTime(date) {
   if (!date) return '';
-  
+
   const d = new Date(date);
   if (isNaN(d.getTime())) return '';
 
@@ -86,11 +86,11 @@ function formatRelativeTime(date) {
  */
 function formatFileSize(bytes) {
   if (bytes === 0) return '0 B';
-  
+
   const k = 1024;
   const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  
+
   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 }
 
@@ -102,7 +102,7 @@ function formatFileSize(bytes) {
  */
 function formatNumber(num, decimals = 2) {
   if (isNaN(num)) return '0';
-  
+
   return Number(num).toFixed(decimals);
 }
 
@@ -114,7 +114,7 @@ function formatNumber(num, decimals = 2) {
  */
 function formatMoney(amount, currency = '¥') {
   if (isNaN(amount)) return currency + '0.00';
-  
+
   return currency + Number(amount).toFixed(2);
 }
 
@@ -268,7 +268,7 @@ function uniqueArray(arr, key) {
   if (!key) {
     return [...new Set(arr)];
   }
-  
+
   const seen = new Set();
   return arr.filter(item => {
     const value = item[key];
@@ -308,13 +308,64 @@ function sortArray(arr, key, order = 'asc') {
   return arr.sort((a, b) => {
     const aVal = a[key];
     const bVal = b[key];
-    
+
     if (order === 'desc') {
       return bVal > aVal ? 1 : -1;
     } else {
       return aVal > bVal ? 1 : -1;
     }
   });
+}
+
+/**
+ * 获取文件MD5值
+ * @param {string} filePath - 文件路径
+ * @returns {Promise<string>} MD5值
+ */
+function getFileMd5(filePath) {
+  return new Promise((resolve, reject) => {
+    // 检查是否为本地临时文件或本地缓存文件，网络图片可能无法直接利用此API
+    wx.getFileInfo({
+      filePath: filePath,
+      digestAlgorithm: 'md5',
+      success: (res) => resolve(res.digest),
+      fail: (err) => resolve('') // 失败时返回空字符串，不阻塞流程
+    });
+  });
+}
+
+/**
+ * 过滤重复图片
+ * @param {Array<string>} newPaths - 新选择的图片路径
+ * @param {Array<string>} currentPaths - 已存在的图片路径
+ * @returns {Promise<Array<string>>} 过滤后的新图片路径
+ */
+async function filterDuplicateImages(newPaths, currentPaths) {
+  wx.showLoading({ title: '处理中...' });
+  const currentMd5s = await Promise.all(currentPaths.map(p => getFileMd5(p)));
+  const resultPaths = [];
+  let hasDuplicate = false;
+
+  for (const path of newPaths) {
+    const md5 = await getFileMd5(path);
+    if (md5 && currentMd5s.includes(md5)) {
+      hasDuplicate = true;
+    } else {
+      if (md5) currentMd5s.push(md5);
+      resultPaths.push(path);
+    }
+  }
+
+  wx.hideLoading();
+  if (hasDuplicate) {
+    wx.showToast({
+      title: '自动过滤重复图片',
+      icon: 'none',
+      duration: 2000
+    });
+  }
+
+  return resultPaths;
 }
 
 module.exports = {
@@ -335,6 +386,8 @@ module.exports = {
   calculateDistance,
   uniqueArray,
   groupBy,
-  sortArray
+  sortArray,
+  getFileMd5,
+  filterDuplicateImages
 };
 

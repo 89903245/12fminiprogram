@@ -124,8 +124,12 @@ Page({
       count: maxCount,
       sizeType: ['compressed'],
       sourceType: ['camera', 'album'],
-      success: (res) => {
-        const newImages = [...currentImages, ...res.tempFilePaths];
+      success: async (res) => {
+        const common = require('../../../utils/common.js');
+        const filteredPaths = await common.filterDuplicateImages(res.tempFilePaths, currentImages);
+        if (filteredPaths.length === 0) return;
+
+        const newImages = [...currentImages, ...filteredPaths];
         if (type === 'process') {
           this.setData({ 'formData.processImages': newImages });
         } else {
