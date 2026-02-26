@@ -59,7 +59,9 @@ Page({
   },
 
   formatManualData(rows) {
-    return rows.map(item => {
+    // 根据记录id升序排序
+    const sortedRows = [...rows].sort((a, b) => (a.id || 0) - (b.id || 0));
+    return sortedRows.map(item => {
       // 处理解决方法：优先使用 solutions 数组，如果没有则尝试从 solution 字符串拆分
       let solutions = [];
       if (Array.isArray(item.solutions) && item.solutions.length > 0) {
