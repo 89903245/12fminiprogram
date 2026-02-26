@@ -325,7 +325,7 @@ function sortArray(arr, key, order = 'asc') {
 function getFileMd5(filePath) {
   return new Promise((resolve, reject) => {
     // 检查是否为本地临时文件或本地缓存文件，网络图片可能无法直接利用此API
-    wx.getFileInfo({
+    wx.getFileSystemManager().getFileInfo({
       filePath: filePath,
       digestAlgorithm: 'md5',
       success: (res) => resolve(res.digest),

@@ -1,14 +1,69 @@
 const app = getApp();
 const FormData = require('./formdata.js');
 
+// 文件上传通用方法 (内部使用)
+function uploadFile(api, filePath, name = 'file') {
+  return new Promise((resolve, reject) => {
+    // const baseURL = "https://api.12f.tech"
+    const baseURL = 'http://192.168.20.8:8080'
+    wx.uploadFile({
+      url: baseURL + api,
+      filePath: filePath,
+      name: name,
+      header: {
+        'Authorization': wx.getStorageSync("token"),
+        'clientid': wx.getStorageSync("clientid")
+      },
+      success: (res) => {
+        if (res.statusCode === 200) {
+          let data = res.data;
+          try {
+            data = JSON.parse(res.data);
+          } catch (e) {
+            console.warn("解析上传结果失败", e);
+          }
+          console.log("上传成功", baseURL + api, data);
+          resolve(data);
+        } else if (res.statusCode === 401) {
+          if (app && app.handleAuthError) {
+            app.handleAuthError();
+          }
+          resolve({
+            errMsg: '登录失效',
+            statusCode: 401
+          });
+        } else {
+          resolve({
+            errMsg: '上传失败',
+            statusCode: res.statusCode
+          });
+        }
+      },
+      fail: (err) => {
+        console.error("上传失败", err);
+        wx.showModal({
+          title: '上传失败',
+          content: '连接服务器失败，请检查网络',
+          showCancel: false
+        });
+        reject(err);
+      }
+    });
+  });
+}
+
 //上传图片文件
 async function uploadImg(path) {
-  const FormData = require('./formdata.js');
-  let formData = new FormData();
-  formData.appendFile('file', path);
-  let data = formData.getData();
-  const res = await app.apiRequest("/resource/oss/upload", "POST", data.buffer, data.contentType);
-  return res.url || (res.data && res.data.url) || res.data; // Adjust based on actual API response
+  // 如果 path 是对象（比如由于之前的代码错误传递），尝试从中提取路径
+  const filePath = typeof path === 'string' ? path : (path.tempFilePath || path.path);
+
+  if (!filePath) {
+    console.error("uploadImg: 无效的路径", path);
+    throw new Error("无效的文件路径");
+  }
+
+  const res = await uploadFile("/resource/oss/upload", filePath, 'file');
+  return res.url || (res.data && res.data.url) || (res.data && res.data.data && res.data.data.url) || res.data;
 }
 
 // Helper to convert object to FormData payload

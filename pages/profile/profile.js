@@ -201,14 +201,11 @@ Page({
 
     // 为每个图片路径创建一个上传 Promise
     const uploadPromises = imagePaths.map(async (path) => {
-      let formData = new FormData();
-      formData.appendFile("file", path.tempFilePath);
-      let data = formData.getData();
       try {
-        const res = await formAPI.uploadImg(data);
+        const res = await formAPI.uploadImg(path.tempFilePath || path);
         return res;
       } catch (err) {
-        console.error(`图片 ${path.tempFilePath} 上传失败`, err);
+        console.error(`图片 ${path.tempFilePath || path} 上传失败`, err);
         throw err;
       }
     });
