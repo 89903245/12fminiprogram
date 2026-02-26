@@ -112,7 +112,7 @@ Page({
         grantType: 'xcx',
         xcxCode: loginRes.code,
         phoneCode: phoneCode,
-        appid: 'wxa81a2077330256cf',
+        appid: 'wx670fe4909b8ed966',
         tenantId: "000000",
         latitude: locationRes.latitude,
         longitude: locationRes.longitude,
