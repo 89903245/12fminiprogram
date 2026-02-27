@@ -82,8 +82,8 @@
     <view class="login-prompt-card">
       <view class="prompt-header">
         <image class="prompt-icon" src="/images/logo.png" mode="aspectFit"></image>
-        <text class="prompt-title">欢迎使用颐尔福服务平台</text>
-        <text class="prompt-subtitle">登录后可享受设备控制、报修申请等完整功能</text>
+        <text class="prompt-title">卡友智慧生态平台</text>
+        <text class="prompt-subtitle">登录后可享受设备控制、报修申请等多项服务</text>
       </view>
       
       <button class="login-action-btn" bindtap="handleLogin">
