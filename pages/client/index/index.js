@@ -592,9 +592,16 @@ Page({
     const index = e.currentTarget.dataset.index;
     const device = e.currentTarget.dataset.item;
 
+    const deviceLabel = device.name || device.sn || '该设备';
+    const confirmContent = device.connectionType === 'bluetooth'
+      ? `确定要移除蓝牙设备【${deviceLabel}】吗？\n\n此操作将删除服务器上的绑定记录，移除后该设备将无法使用智能遥控功能，需重新激活才能恢复。`
+      : `确定要解绑4G设备【${deviceLabel}】吗？\n\n此操作将从服务器移除绑定关系，解绑后该设备将无法使用智能遥控功能，需重新激活才能恢复。`;
+
     wx.showModal({
-      title: '提示',
-      content: `确定要${device.connectionType === 'bluetooth' ? '断开并移除' : '移除'}设备 ${device.name || device.sn} 吗？`,
+      title: '确认移除设备',
+      content: confirmContent,
+      confirmText: '确认移除',
+      confirmColor: '#e74c3c',
       success: async (res) => {
         if (res.confirm) {
           if (device.connectionType === 'bluetooth') {
@@ -623,12 +630,23 @@ Page({
               app.globalData.bleWriteCharId = '';
             }
 
-            // 2. 从本地存储中移除该蓝牙设备
+            // 2. 调用后端接口删除激活记录
+            try {
+              const btName = device.btName || device.name || '';
+              if (btName) {
+                const deleteRes = await deviceApi.deleteBluetoothActive(btName);
+                console.log('[蓝牙删除] 服务端删除结果:', deleteRes);
+              }
+            } catch (deleteErr) {
+              console.warn('[蓝牙删除] 服务端删除失败，继续本地移除:', deleteErr);
+            }
+
+            // 3. 从本地存储中移除该蓝牙设备
             let savedBTDevices = wx.getStorageSync('savedBTDevices') || [];
             savedBTDevices = savedBTDevices.filter(d => d.deviceId !== device.deviceId);
             wx.setStorageSync('savedBTDevices', savedBTDevices);
 
-            // 3. 从列表中移除
+            // 4. 从列表中移除
             this.removeDeviceFromList(index);
             wx.showToast({ title: '已移除蓝牙设备', icon: 'none' });
 
