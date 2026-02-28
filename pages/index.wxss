@@ -271,9 +271,9 @@
 }
 
 .prompt-icon {
-  width: 180rpx;
-  height: 180rpx;
-  margin-bottom: 30rpx;
+  width: 340rpx;
+  height: 340rpx;
+  margin-bottom: 10rpx;
   filter: drop-shadow(0 4rpx 12rpx rgba(22, 119, 255, 0.1));
 }
 
