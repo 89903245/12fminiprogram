@@ -2,30 +2,30 @@
 Page({
     data: {
         devices: [
-            {
-                id: '1',
-                name: '顶置空调 D3000',
-                sn: 'SN202312010001',
-                installDate: '2023-12-01',
-                warrantyDate: '2024-12-01',
-                imageUrl: '/images/icons/desk.png' // 占位图，实际建议使用产品图
-            },
-            {
-                id: '2',
-                name: '驻车加热器 F100',
-                sn: 'SN202306150024',
-                installDate: '2023-06-15',
-                warrantyDate: '2025-06-15',
-                imageUrl: '/images/icons/desk.png'
-            },
-            {
-                id: '3',
-                name: '分体空调 S200',
-                sn: 'SN202201100555',
-                installDate: '2022-01-10',
-                warrantyDate: '2023-01-10',
-                imageUrl: '/images/icons/desk.png'
-            }
+            // {
+            //     id: '1',
+            //     name: '顶置空调 D3000',
+            //     sn: 'SN202312010001',
+            //     installDate: '2023-12-01',
+            //     warrantyDate: '2024-12-01',
+            //     imageUrl: '/images/icons/desk.png' // 占位图，实际建议使用产品图
+            // },
+            // {
+            //     id: '2',
+            //     name: '驻车加热器 F100',
+            //     sn: 'SN202306150024',
+            //     installDate: '2023-06-15',
+            //     warrantyDate: '2025-06-15',
+            //     imageUrl: '/images/icons/desk.png'
+            // },
+            // {
+            //     id: '3',
+            //     name: '分体空调 S200',
+            //     sn: 'SN202201100555',
+            //     installDate: '2022-01-10',
+            //     warrantyDate: '2023-01-10',
+            //     imageUrl: '/images/icons/desk.png'
+            // }
         ],
         displayDevices: []
     },
