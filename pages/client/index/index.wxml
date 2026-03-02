@@ -240,11 +240,11 @@
 
         <view class="display-item">
           <text class="display-label">出风温度</text>
-          <text class="display-value">{{ deviceStatus.ot ? (deviceStatus.ot === 999 ? 'SHr' : (deviceStatus.ot === 254 ? 'SHr':(deviceStatus.ot === 255 ? 'OPE' : (deviceStatus.ot - 50 + '°C')))) : '--'}}</text>
+          <text class="display-value">{{ deviceStatus.ot ? (deviceStatus.ot === 999 ? 'OPE' : (deviceStatus.ot === 254 ? 'SHr':(deviceStatus.ot === 255 ? 'OPE' : (deviceStatus.ot - 50 + '°C')))) : '--'}}</text>
         </view>
         <view class="display-item">
           <text class="display-label">进风温度</text>
-          <text class="display-value">{{ deviceStatus.it ? (deviceStatus.it === 999 ? 'SHr' : (deviceStatus.it === 254 ? 'SHr':(deviceStatus.it === 255 ? 'OPE' : (deviceStatus.it - 50 + '°C')))) : '--'}}</text>
+          <text class="display-value">{{ deviceStatus.it ? (deviceStatus.it === 999 ? 'OPE' : (deviceStatus.it === 254 ? 'SHr':(deviceStatus.it === 255 ? 'OPE' : (deviceStatus.it - 50 + '°C')))) : '--'}}</text>
         </view>
         <view class="display-item">
           <text class="display-label">电压</text>
