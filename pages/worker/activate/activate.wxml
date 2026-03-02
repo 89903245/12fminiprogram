@@ -44,7 +44,7 @@
         <view class="form-group">
           <view class="form-label">
             <text>安装车辆车牌</text>
-            <text class="required-mark">*</text>
+            <text class="optional-mark">（选填）</text>
           </view>
           <input 
             class="form-input {{!validations.licensePlate.isValid ? 'input-error' : ''}}" 

@@ -73,18 +73,6 @@ App({
       console.error('请使用 2.2.3 或以上的基础库以使用云能力');
       return;
     }
-
-    try {
-      wx.cloud.init({
-        // env: 'zz123-2gc0941md5f39f54', // 云开发环境ID
-        env: 'cloud1-5ga6xyav93b12d47',
-        traceUser: true,
-      });
-
-      console.log('云开发初始化完成');
-    } catch (error) {
-      console.error('云开发初始化失败:', error);
-    }
   },
 
   //api通用方法，登陆单独使用request请求，修改测试环境注意

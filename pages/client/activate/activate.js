@@ -1,5 +1,6 @@
 // pages/client/activate/activate.js
 const app = getApp();
+const deviceApi = require('../../../utils/deviceApi.js');
 
 Page({
   data: {
@@ -297,6 +298,16 @@ Page({
 
         // 直接连接刚激活的设备：将其设为当前选中设备
         wx.setStorageSync('selectedDeviceImei', this.data.formData.productCode);
+
+        // 激活成功后向设备发送解锁指令 Lock:1
+        try {
+          const sn = this.data.formData.productCode;
+          console.log('[激活] 发送解锁指令 Lock:1 到设备:', sn);
+          const lockRes = await deviceApi.setDeviceDesiredProperty(sn, { lock: 1 });
+          console.log('[激活] 解锁指令发送结果:', lockRes);
+        } catch (lockErr) {
+          console.error('[激活] 解锁指令发送失败（不影响激活结果）:', lockErr);
+        }
 
         // 延迟返回上一页
         setTimeout(() => {

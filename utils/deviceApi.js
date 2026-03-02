@@ -103,6 +103,14 @@ function activateBluetoothDevice(params) {
     return app.apiRequest(url, 'POST');
 }
 
+/**
+ * 根据当前登录用户信息和蓝牙名称删除激活记录
+ * DELETE /pro/btActive/byUserAndBtName
+ */
+function deleteBluetoothActive(btName) {
+    return app.apiRequest(`/pro/btActive/byUserAndBtName?btName=${encodeURIComponent(btName)}`, 'DELETE');
+}
+
 module.exports = {
     getDeviceInfo,
     getDevicePropertyDetail,
@@ -113,5 +121,6 @@ module.exports = {
     activateBluetoothDevice,
     checkBluetoothBinding,
     checkPasswordExistence,
-    unbind4GDevice
+    unbind4GDevice,
+    deleteBluetoothActive
 };

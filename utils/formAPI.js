@@ -4,8 +4,8 @@ const FormData = require('./formdata.js');
 // 文件上传通用方法 (内部使用)
 function uploadFile(api, filePath, name = 'file') {
   return new Promise((resolve, reject) => {
-    // const baseURL = "https://api.12f.tech"
-    const baseURL = 'http://192.168.20.8:8080'
+    const baseURL = "https://api.12f.tech"
+    // const baseURL = 'http://192.168.20.8:8080'
     wx.uploadFile({
       url: baseURL + api,
       filePath: filePath,

@@ -111,10 +111,8 @@ Page({
         }
         break;
       case 'licensePlate':
-        if (!value.trim()) {
-          isValid = false;
-          msg = '请输入车牌号码';
-        } else if (value.length < 7) {
+        // 车牌号非必填，有值时才校验格式
+        if (value.trim() && value.length < 7) {
           isValid = false;
           msg = '车牌号码格式不正确';
         }
@@ -253,7 +251,6 @@ Page({
     // 检查所有必填项是否填写且照片已上传
     const hasRequiredValues =
       formData.productCode.trim() !== '' &&
-      formData.licensePlate.trim() !== '' &&
       formData.userPhone.trim() !== '' &&
       formData.installerPhone.trim() !== '' &&
       formData.processImages.length > 0;

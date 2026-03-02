@@ -124,6 +124,13 @@ page {
   margin-left: 8rpx;
 }
 
+.optional-mark {
+  font-size: 22rpx;
+  color: #AAAAAA;
+  margin-left: 8rpx;
+  font-weight: normal;
+}
+
 .label-desc {
   font-size: 24rpx;
   color: #999999;
@@ -188,8 +195,8 @@ page {
 }
 
 .scan-icon-img {
-  width: 48rpx;
-  height: 48rpx;
+  width: 68rpx;
+  height: 68rpx;
 }
 
 /* 图片上传 */
