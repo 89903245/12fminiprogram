@@ -82,7 +82,7 @@
       <view class="prompt-header">
         <image class="prompt-icon" src="/images/logo.png" mode="aspectFit"></image>
         <text class="prompt-title">颐尔福，您的舒适公路生活管家</text>
-        <text class="prompt-subtitle">登录后可享受设备控制、报修申请等完整功能</text>
+        <text class="prompt-subtitle"></text>
       </view>
       
       <!-- <button class="login-action-btn" bindtap="handleLogin">
@@ -100,7 +100,7 @@
         </view>
         <view class="preview-item">
           <icon type="success" size="14" color="#1677ff" />
-          <text>在线报修一键直达</text>
+          <text>自助故障检修</text>
         </view>
       </view>
     </view>
