@@ -81,7 +81,7 @@
     <view class="login-prompt-card">
       <view class="prompt-header">
         <image class="prompt-icon" src="/images/logo.png" mode="aspectFit"></image>
-        <text class="prompt-title">颐尔福，您的舒适公路生活管家</text>
+        <text class="prompt-title">卡品汇，您的舒适公路舒适管家</text>
         <text class="prompt-subtitle"></text>
       </view>
       
