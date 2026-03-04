@@ -72,11 +72,11 @@
     </view> -->
 
     <view class="menu-group">
-      <view class="menu-item" hover-class="menu-item-hover" bindtap="goReport">
+      <!-- <view class="menu-item" hover-class="menu-item-hover" bindtap="goReport">
         <image class="menu-icon" src="/images/icons/kefu.png"></image>
         <text class="menu-text">联系客服</text>
         <view class="arrow"></view>
-      </view>
+      </view> -->
       <view class="menu-item" hover-class="menu-item-hover" bindtap="goUpdate" wx:if="{{hasUserInfo}}">
         <image class="menu-icon" src="/images/icons/wrench.png"></image>
         <text class="menu-text">蓝牙硬件升级</text>

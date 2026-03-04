@@ -827,13 +827,13 @@ Page({
 
     try {
       // 获取定位
-      const location = await new Promise((resolve, reject) => {
-        wx.getLocation({
-          type: 'gcj02',
-          success: resolve,
-          fail: () => reject(new Error('请授权位置信息以便记录激活地点'))
-        });
-      });
+      // const location = await new Promise((resolve, reject) => {
+      //   wx.getLocation({
+      //     type: 'gcj02',
+      //     success: resolve,
+      //     fail: () => reject(new Error('请授权位置信息以便记录激活地点'))
+      //   });
+      // });
 
       // 1. 检查绑定记录
       console.log('[蓝牙激活] 正在检查绑定记录, SN:', this.data.activationSn);
