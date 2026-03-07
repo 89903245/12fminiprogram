@@ -6,6 +6,7 @@ Page({
   data: {
     // 激活相关参数
     activationSn: '',
+    snError: '', // SN格式校验错误提示
     activationLocation: null,
 
     // 蓝牙相关状态
@@ -37,7 +38,8 @@ Page({
     showNumericOption: true,
     showGestureOption: true,
     passwordError: '',
-    pendingActivationParams: null
+    pendingActivationParams: null,
+    showEmptyPwdWarning: false // 设置密码为空时的内嵌警告条
   },
 
   onLoad() {
@@ -650,10 +652,25 @@ Page({
   },
 
   // ==================== 输入处理 ====================
-  // 输入SN码
+
+  /**
+   * 校验 SN 码格式：6位数字 + MO + 14位数字，共22位
+   * 例：123456MO12345678901234
+   */
+  _validateSn(sn) {
+    if (!sn) return '';
+    if (!/^\d{6}MO\d{14}$/.test(sn)) {
+      return 'SN格式应为：6位数字+MO+14位数字';
+    }
+    return '';
+  },
+
+  // 输入SN码（实时格式校验）
   onSnInput(e) {
+    const val = e.detail.value;
     this.setData({
-      activationSn: e.detail.value
+      activationSn: val,
+      snError: this._validateSn(val)
     });
   },
 
@@ -662,8 +679,10 @@ Page({
     wx.scanCode({
       success: (res) => {
         console.log('[蓝牙激活] 扫描成功:', res.result);
+        const val = res.result;
         this.setData({
-          activationSn: res.result
+          activationSn: val,
+          snError: this._validateSn(val)
         });
       },
       fail: (err) => {
@@ -813,6 +832,13 @@ Page({
     console.log('[蓝牙激活] 开始执行激活流程');
     if (!this.data.activationSn) {
       wx.showToast({ title: '请输入设备SN码', icon: 'none' });
+      return;
+    }
+    // 格式校验：6位数字 + MO + 14位数字
+    const snErr = this._validateSn(this.data.activationSn);
+    if (snErr) {
+      this.setData({ snError: snErr });
+      wx.showToast({ title: snErr, icon: 'none', duration: 2500 });
       return;
     }
 
@@ -1106,6 +1132,7 @@ Page({
 
   /**
    * 提交密码 (设置或验证)
+   * 若 set 模式下密码为空，展示弹窗内嵌警告条，避免 wx.showModal 被 catchtouchmove 拦截
    */
   async submitPassword() {
     const { passwordInput, passwordMode, passwordType, gesturePath, pendingActivationParams } = this.data;
@@ -1124,12 +1151,21 @@ Page({
       } else if (passwordMode === 'verify') {
         wx.showToast({ title: '请输入连接密码', icon: 'none' });
         return;
+      } else if (passwordMode === 'set') {
+        // 设置密码为空：展示弹窗内嵌警告条，等待用户在弹窗内二次确认
+        this.setData({ showEmptyPwdWarning: true });
+        return;
       }
       finalParams.numericPassword = passwordInput;
     } else {
       // 手势模式
       if (!gesturePath && passwordMode === 'verify') {
         wx.showToast({ title: '请绘制手势路径', icon: 'none' });
+        return;
+      }
+      if (!gesturePath && passwordMode === 'set') {
+        // 手势设置密码为空：展示弹窗内嵌警告条
+        this.setData({ showEmptyPwdWarning: true });
         return;
       }
       if (gesturePath && gesturePath.length < 3) {
@@ -1147,6 +1183,7 @@ Page({
     if (success) {
       this.setData({
         showPasswordModal: false,
+        showEmptyPwdWarning: false,
         passwordInput: '',
         gesturePath: '',
         gestureActive: {},
@@ -1154,6 +1191,39 @@ Page({
       });
       this.drawGesture(null);
     }
+  },
+
+  /**
+   * 用户在内嵌警告条中点击「不设置密码」，直接激活
+   */
+  async confirmSkipPassword() {
+    const { passwordType, pendingActivationParams } = this.data;
+    const finalParams = { ...pendingActivationParams };
+    if (passwordType === 'numeric') {
+      finalParams.numericPassword = '';
+    } else {
+      finalParams.gesturePassword = '';
+    }
+    finalParams.passwordType = passwordType;
+    this.setData({ showEmptyPwdWarning: false });
+    const success = await this.executeFinalActivation(finalParams);
+    if (success) {
+      this.setData({
+        showPasswordModal: false,
+        passwordInput: '',
+        gesturePath: '',
+        gestureActive: {},
+        passwordError: ''
+      });
+      this.drawGesture(null);
+    }
+  },
+
+  /**
+   * 用户在内嵌警告条中点击「取消」，关闭警告条，重新设置密码
+   */
+  cancelSkipPassword() {
+    this.setData({ showEmptyPwdWarning: false });
   },
 
   /**

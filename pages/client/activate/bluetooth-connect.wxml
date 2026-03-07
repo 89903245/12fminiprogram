@@ -26,6 +26,7 @@
           <image class="sn-scan-icon" src="/images/icons/scan.png" mode="aspectFit"></image>
         </view>
       </view>
+      <text class="sn-format-hint">寻找出风口附近的二维码输入或扫描</text>
     </view>
 
     <!-- 搜索状态 -->
@@ -137,6 +138,19 @@
         </view>
       </view>
       
+      <!-- 空密码警告条（替代 wx.showModal，避免被 catchtouchmove 拦截） -->
+      <view class="empty-pwd-warning" wx:if="{{showEmptyPwdWarning}}">
+        <view class="warning-icon">⚠️</view>
+        <view class="warning-text">
+          <text class="warning-title">当前设置密码为空</text>
+          <text class="warning-desc">推荐设置密码防止陌生人误连接</text>
+        </view>
+        <view class="warning-actions">
+          <view class="warning-btn warning-btn-skip" bindtap="confirmSkipPassword">不设置密码</view>
+          <view class="warning-btn warning-btn-back" bindtap="cancelSkipPassword">重新设置</view>
+        </view>
+      </view>
+
       <view class="modal-footer">
         <button class="modal-btn modal-btn-cancel" bindtap="closePasswordModal">取消</button>
         <button class="modal-btn modal-btn-confirm" bindtap="submitPassword">确认激活</button>
