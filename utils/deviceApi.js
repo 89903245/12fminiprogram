@@ -104,6 +104,13 @@ function activateBluetoothDevice(params) {
 }
 
 /**
+ * 检查设备创建时间
+ */
+function checkCreateTime(sn) {
+    return app.apiRequest('/pro/banding/checkcreatetime', 'GET', { sn });
+}
+
+/**
  * 根据当前登录用户信息和蓝牙名称删除激活记录
  * DELETE /pro/btActive/byUserAndBtName
  */
@@ -121,6 +128,7 @@ module.exports = {
     activateBluetoothDevice,
     checkBluetoothBinding,
     checkPasswordExistence,
+    checkCreateTime,
     unbind4GDevice,
     deleteBluetoothActive
 };

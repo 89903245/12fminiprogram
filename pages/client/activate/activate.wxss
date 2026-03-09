@@ -392,7 +392,7 @@ page {
 
 .modal-tips {
   font-size: 26rpx;
-  color: #666666;
+  color: #F44336;
   margin-bottom: 30rpx;
   text-align: center;
 }
@@ -407,6 +407,15 @@ page {
   color: #1976D2;
   text-align: center;
   letter-spacing: 10rpx;
+}
+
+.pwd-hint-img {
+  width: 50%;
+  border-radius: 12rpx;
+  margin-bottom: 20rpx;
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .modal-footer {
@@ -442,4 +451,36 @@ page {
 
 .modal-btn:active {
   background: #F9F9F9;
+}
+
+/* 悬浮指导按钮 */
+.guide-float-btn {
+  position: fixed;
+  left: 30rpx;
+  bottom: 250rpx;
+  width: 100rpx;
+  height: 100rpx;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.15);
+  z-index: 998;
+  border: 1rpx solid rgba(25, 118, 210, 0.1);
+  transition: all 0.3s ease;
+}
+
+.guide-float-btn:active {
+  transform: scale(0.9);
+  background: #F0F7FF;
+}
+
+.guide-text {
+  font-size: 26rpx;
+  color: #1976D2;
+  font-weight: bold;
+  line-height: 1.3;
+  text-align: center;
 }

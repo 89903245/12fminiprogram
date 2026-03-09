@@ -1331,8 +1331,8 @@
 
 /* 连接方式指示器 */
 .device-connection-indicator {
-  width: 40rpx;
-  height: 40rpx;
+  width: 60rpx;
+  height: 60rpx;
   margin-right: 20rpx;
   display: flex;
   align-items: center;
@@ -1367,12 +1367,16 @@
 }
 
 .connection-icon {
-  width: 40rpx;
-  height: 40rpx;
+  width: 60rpx;
+  height: 60rpx;
 }
 
-.bluetooth-icon {
+.is-connected {
   filter: brightness(0) saturate(100%) invert(42%) sepia(93%) saturate(1352%) hue-rotate(187deg) brightness(119%) contrast(119%);
+}
+
+.is-disconnected {
+  filter: brightness(0); /* 显示为纯黑 */
 }
 
 /* 4G信号条 */

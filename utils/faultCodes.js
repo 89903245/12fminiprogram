@@ -10,7 +10,7 @@ const FAULT_CODES = {
             '检查电源线接触是否良好',
             '检查电线规格是否满足要求'
         ],
-        videoUrl: 'https://cdn.example.com/videos/E1_E12_low_voltage.mp4'
+        videoUrl: ''
     },
     2: {
         code: 'E2',
