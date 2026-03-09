@@ -568,11 +568,11 @@ Page({
             if (isConnected) {
               wx.showToast({ title: '连接成功', icon: 'success' });
             } else {
-              wx.showToast({ title: '设备离线', icon: 'none' });
+              wx.showModal({ title: '连接失败', content: '设备离线，请检查设备是否通电', showCancel: false });
             }
           }).catch(() => {
             wx.hideLoading();
-            wx.showToast({ title: '连接失败', icon: 'none' });
+            wx.showModal({ title: '连接失败', content: '系统连接异常，请重试', showCancel: false });
           });
           this.startIdlePolling();
         }
@@ -605,11 +605,11 @@ Page({
         if (isConnected) {
           wx.showToast({ title: `已连接至 ${device.sn || '新设备'}`, icon: 'success' });
         } else {
-          wx.showToast({ title: '设备离线', icon: 'none' });
+          wx.showModal({ title: '连接失败', content: '设备离线，请检查设备是否通电', showCancel: false });
         }
       }).catch(() => {
         wx.hideLoading();
-        wx.showToast({ title: '连接失败', icon: 'none' });
+        wx.showModal({ title: '连接失败', content: '系统连接异常，请重试', showCancel: false });
       });
       this.startIdlePolling();
     }
@@ -1046,7 +1046,7 @@ Page({
           // 只有连续失败3次才彻底停止轮询并提示
           if (this._statusFailCount >= 3) {
             if (res.msg === '获取属性失败:设备不在线') {
-              wx.showToast({ title: '设备已离线', icon: 'error' });
+              wx.showModal({ title: '连接中断', content: '设备已离线，请检查设备是否通电', showCancel: false });
             }
 
             this.stopAllPolling();
@@ -1212,7 +1212,7 @@ Page({
     const status = this.data.deviceStatus;
 
     if (!device || !status.online) {
-      wx.showToast({ title: '设备不在线', icon: 'error' });
+      wx.showModal({ title: '操作失败', content: '设备不在线，请检查设备是否通电', showCancel: false });
       return;
     }
 
