@@ -50,6 +50,13 @@ function getRepairManualList(params = {}) {
 }
 
 /**
+ * 查询故障代码为「操作手册」的维修手册列表
+ */
+function getManualList(params = {}) {
+    return app.apiRequest('/pro/repairManual/manualList', 'GET', params);
+}
+
+/**
  * 获取维修手册详细信息
  */
 function getRepairManualDetail(id) {
@@ -99,6 +106,7 @@ module.exports = {
     getRepairRecordByRecordId,
     deleteRepairRecord,
     getRepairManualList,
+    getManualList,
     getRepairManualDetail,
     addRepairManual,
     updateRepairManual,

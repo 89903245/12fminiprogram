@@ -157,4 +157,9 @@
       </view>
     </view>
   </view>
+
+  <!-- 悬浮指导按钮 -->
+  <view class="guide-float-btn" bindtap="onPlayGuideVideo">
+    <text class="guide-text">操作\n指导</text>
+  </view>
 </view>

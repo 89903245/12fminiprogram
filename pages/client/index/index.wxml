@@ -111,11 +111,11 @@
                 <!-- 1. 连接方式指示器 -->
                 <view class="device-connection-indicator">
                   <block wx:if="{{item.connectionType === 'bluetooth'}}">
-                    <image class="connection-icon bluetooth-icon" src="/images/icons/bluetooth.png" mode="aspectFit"></image>
+                    <image class="connection-icon bluetooth-icon {{ (selectedDeviceIndex === index && deviceStatus.online) ? 'is-connected' : 'is-disconnected' }}" src="/images/icons/bluetooth.png" mode="aspectFit"></image>
                   </block>
-                  <!-- <block wx:else>
-                    <view class="device-status-dot {{item.signalStrength > 0 ? 'online' : 'offline'}}"></view>
-                  </block> -->
+                  <block wx:else>
+                    <image class="connection-icon fourG-icon {{ (selectedDeviceIndex === index && deviceStatus.online) ? 'is-connected' : 'is-disconnected' }}" src="/images/icons/4g.png" mode="aspectFit"></image>
+                  </block>
                 </view>
 
                 <!-- 2. 图片 -->

@@ -1,6 +1,7 @@
 // pages/client/activate/activate.js
 const app = getApp();
 const deviceApi = require('../../../utils/deviceApi.js');
+const repairApi = require('../../../utils/repairApi.js');
 
 Page({
   data: {
@@ -335,5 +336,52 @@ Page({
     wx.redirectTo({
       url: '/pages/client/add4g/add4g'
     });
+  },
+
+  // 播放操作指导视频
+  async onPlayGuideVideo() {
+    wx.showLoading({ title: '加载中...' });
+
+    try {
+      const res = await repairApi.getManualList({
+        code: '操作指南',
+        title: '4G'
+      });
+      if (res && res.code === 200 && res.rows && res.rows.length > 0) {
+        const videoUrl = res.rows[0].videoUrl;
+
+        if (!videoUrl) {
+          throw new Error('暂无视频地址');
+        }
+
+        // 使用预览媒体功能播放视频
+        wx.previewMedia({
+          sources: [{
+            url: videoUrl,
+            type: 'video'
+          }],
+          success: () => {
+            wx.hideLoading();
+          },
+          fail: (err) => {
+            wx.hideLoading();
+            console.error('播放视频失败:', err);
+            wx.showToast({
+              title: '播放失败',
+              icon: 'none'
+            });
+          }
+        });
+      } else {
+        throw new Error('未找到操作指南');
+      }
+    } catch (err) {
+      wx.hideLoading();
+      console.error('获取指导视频失败:', err);
+      wx.showToast({
+        title: '暂无指导视频',
+        icon: 'none'
+      });
+    }
   }
 })

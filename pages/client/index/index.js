@@ -262,12 +262,16 @@ Page({
       const myProductsList = this.formatActivateProduct(result);
 
       // 2. 解析蓝牙设备列表
-      // btActiveList 可能在 result 顶层，也可能在 result.data 内部
-      const btRaw = (result && result.btActiveList)
-        ? result.btActiveList
-        : (result && result.data && result.data.btActiveList)
-          ? result.data.btActiveList
-          : [];
+      // btActivelist / btActiveList 可能在 result 顶层，也可能在 result.data 内部
+      const btRaw = (result && result.btActivelist)
+        ? result.btActivelist
+        : (result && result.btActiveList)
+          ? result.btActiveList
+          : (result && result.data && result.data.btActivelist)
+            ? result.data.btActivelist
+            : (result && result.data && result.data.btActiveList)
+              ? result.data.btActiveList
+              : [];
       const bluetoothDevicesList = this.formatBluetoothDevices(btRaw);
       console.log('[设备列表] 蓝牙设备列表:', bluetoothDevicesList);
       console.log('[设备列表] 接口完整返回结构:', JSON.stringify(result));
@@ -332,7 +336,9 @@ Page({
       // 情况1: result.data 本身是数组
       // 情况2: result.data 是对象， data 数组在 result.data.activeList / result.data.list / result.data.records
       let list = null;
-      if (Array.isArray(apiData.data)) {
+      if (apiData.data && Array.isArray(apiData.data.bindings)) {
+        list = apiData.data.bindings;
+      } else if (Array.isArray(apiData.data)) {
         list = apiData.data;
       } else if (apiData.data && Array.isArray(apiData.data.activeList)) {
         list = apiData.data.activeList;
@@ -556,9 +562,19 @@ Page({
           // 如果是离线状态，重新开启轮询
           console.log('[设备列表] 点击离线4G设备 -> 尝试重连刷新');
           this.initPolling();
-          this.loadDeviceStatus(true);
+          wx.showLoading({ title: '正在连接...', mask: true });
+          this.loadDeviceStatus(true).then(isConnected => {
+            wx.hideLoading();
+            if (isConnected) {
+              wx.showToast({ title: '连接成功', icon: 'success' });
+            } else {
+              wx.showToast({ title: '设备离线', icon: 'none' });
+            }
+          }).catch(() => {
+            wx.hideLoading();
+            wx.showToast({ title: '连接失败', icon: 'none' });
+          });
           this.startIdlePolling();
-          wx.showToast({ title: '正在连接...', icon: 'loading' });
         }
         this.setData({ showDeviceModal: false });
         return;
@@ -580,14 +596,21 @@ Page({
         deviceOnline: false
       });
       wx.setStorageSync('selectedDeviceImei', device.sn || device.imei);
-      wx.showToast({
-        title: `已切换至 ${device.sn || '新设备'}`,
-        icon: 'none'
-      });
 
       // 切换设备后对新设备继续轮询
       this.initPolling();
-      this.loadDeviceStatus(true);
+      wx.showLoading({ title: '切换并连接...', mask: true });
+      this.loadDeviceStatus(true, this._dataVersion).then(isConnected => {
+        wx.hideLoading();
+        if (isConnected) {
+          wx.showToast({ title: `已连接至 ${device.sn || '新设备'}`, icon: 'success' });
+        } else {
+          wx.showToast({ title: '设备离线', icon: 'none' });
+        }
+      }).catch(() => {
+        wx.hideLoading();
+        wx.showToast({ title: '连接失败', icon: 'none' });
+      });
       this.startIdlePolling();
     }
   },
@@ -1006,6 +1029,7 @@ Page({
             this.startIdlePolling();
           }
           console.log("本地保存设备状态:", this.data.deviceStatus)
+          return true; // 新增：返回成功标志
         }
         else if (res.code === 500) {
           this._statusFailCount = (this._statusFailCount || 0) + 1;
@@ -1039,8 +1063,10 @@ Page({
         }
       }
       console.log('加载当前选中设备：', device)
+      return false; // 新增：返回失败标志
     } catch (error) {
       console.error('加载设备状态失败:', error);
+      return false; // 新增：返回失败标志
     } finally {
       this._isLoadingStatus = false;
       this.checkFaultStatus(this.data.deviceStatus);
