@@ -264,16 +264,49 @@ Page({
       return;
     }
 
-    // 显示自定义确认弹窗
-    this.showPasswordModal();
+    wx.showLoading({ title: '正在检测设备...' });
+    try {
+      const checkRes = await deviceApi.checkCreateTime(sn);
+      let isOldDevice = false;
+      if (checkRes && checkRes.code === 200 && checkRes.data && checkRes.data.createTime) {
+        const createTimeStr = checkRes.data.createTime.replace(/-/g, '/');
+        const createDate = new Date(createTimeStr);
+        const cutoffDate = new Date('2026/02/27 00:00:00');
+        if (createDate < cutoffDate) {
+          isOldDevice = true;
+        }
+      }
+      this.setData({ isOldDevice });
+      wx.hideLoading();
+
+      if (isOldDevice) {
+        // 老设备不显示密码弹窗，直接激活
+        this.confirmActivation();
+      } else {
+        // 新设备显示密码弹窗
+        this.showPasswordModal();
+      }
+    } catch (error) {
+      console.error('检测设备失败:', error);
+      wx.hideLoading();
+      // 报错时默认按新设备处理，显示密码框
+      this.setData({ isOldDevice: false });
+      this.showPasswordModal();
+    }
   },
 
   // 确认激活执行
   async confirmActivation() {
-    const password = this.data.inputPassword.trim();
-    if (!password || password.length !== 6) {
-      wx.showToast({ title: '请输入6位数字密码', icon: 'none' });
-      return;
+    const { isOldDevice, inputPassword } = this.data;
+    let password = inputPassword.trim();
+
+    if (!isOldDevice) {
+      if (!password || password.length !== 6) {
+        wx.showToast({ title: '请输入6位数字密码', icon: 'none' });
+        return;
+      }
+    } else {
+      password = ''; // 老设备不需要输入密码，传空
     }
 
     this.setData({ isSubmitting: true });
@@ -281,9 +314,10 @@ Page({
     wx.showLoading({ title: '正在激活...' });
 
     try {
+      const sn = this.data.formData.productCode;
       // 调用新的绑定接口，提交 SN 码和密码
       const result = await app.apiRequest("/pro/banding/bind", "POST", {
-        sn: this.data.formData.productCode,
+        sn: sn,
         password: password
       });
 
