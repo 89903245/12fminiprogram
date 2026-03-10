@@ -77,7 +77,8 @@
     <view class="modal-content">
       <view class="modal-header">请输入密码进行激活</view>
       <view class="modal-body">
-        <view class="modal-tips">请输入设备对应的IMEI后6位</view>
+        <view class="modal-tips">寻找机身二维码下方数字，4G模块IMEI码后6位</view>
+        <image class="pwd-hint-img" src="/images/pwd.png" mode="widthFix"></image>
         <input 
           class="modal-input" 
           type="number" 
@@ -93,6 +94,11 @@
         <button class="modal-btn confirm" bindtap="confirmActivation">确认激活</button>
       </view>
     </view>
+  </view>
+
+  <!-- 悬浮指导按钮 -->
+  <view class="guide-float-btn" bindtap="onPlayGuideVideo">
+    <text class="guide-text">操作\n指导</text>
   </view>
 </view>
 
