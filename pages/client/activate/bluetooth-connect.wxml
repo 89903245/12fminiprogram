@@ -94,6 +94,9 @@
 
         <view class="password-tip">
           <text class="tip-title">{{passwordMode === 'set' ? (passwordType === 'numeric' ? '设置数字密码' : '设置手势密码') : '身份验证'}}</text>
+          <view wx:if="{{passwordMode === 'set'}}" style="color: #ff9800; font-size: 24rpx; margin: 10rpx 0; line-height: 1.4;">
+            为保障您的专属使用，首次连接请设置一个密码。之后任何用户连接设备都需要验证此密码。
+          </view>
           <text class="tip-content" wx:if="{{passwordMode === 'set'}}">{{passwordType === 'numeric' ? '请设置6-11位数字密码，留空则不设。' : '请设置手势密码（按顺序点击圆点），留空则不设。'}}</text>
           <text class="tip-content" wx:else>该设备已开启{{passwordType === 'gesture' ? '手势' : '安全'}}保护，请完成后完成激活。</text>
         </view>
