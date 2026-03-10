@@ -19,18 +19,18 @@
       <image class="header-bg-icon" src="{{userInfo.userRole==='维修工'?'/images/icons/worker.png' : '/images/icons/user.png'}}" mode="aspectFit"></image>
     </view>
 
-    <view class='menu-group'>
+    <!-- <view class='menu-group'>
       <view class="menu-item" hover-class="menu-item-hover" bind:tap='goResign' wx:if="{{userInfo.userRole === '普通用户'}}">
         <image class="menu-icon" src="/images/icons/note.png"></image>
         <text class="menu-text">申请成为维修工</text>
         <view class="arrow"></view>
       </view>
-      <!-- <view class="menu-item" hover-class="menu-item-hover" bind:tap='goDealer' wx:if="{{userInfo.userRole === '维修工'}}">
+      <view class="menu-item" hover-class="menu-item-hover" bind:tap='goDealer' wx:if="{{userInfo.userRole === '维修工'}}">
         <image class="menu-icon" src="/images/icons/note.png"></image>
         <text class="menu-text">添加经销商</text>
         <view class="arrow"></view>
-      </view> -->
-    </view>
+      </view>
+    </view> -->
 
     <!-- 功能菜单组 -->
     <view class="menu-group">

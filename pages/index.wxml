@@ -84,9 +84,9 @@
         <text class="prompt-subtitle">为您实现一站式服务</text>
       </view>
       
-      <button class="login-action-btn" bindtap="handleLogin">
+      <!-- <button class="login-action-btn" bindtap="handleLogin">
         立即登录
-      </button>
+      </button> -->
 
       <view class="feature-previews">
         <view class="preview-item">
