@@ -108,7 +108,7 @@ Page({
 
       // 3. 发送登录请求
       const loginPayload = {
-        clientId: '2aeeae6eada0ddca866d775707cc5b11',
+        clientId: 'f54aa1a8bb820e9192267e4542182aec',
         grantType: 'xcx',
         xcxCode: loginRes.code,
         phoneCode: phoneCode,
@@ -127,9 +127,9 @@ Page({
       if (res.code === 200) {
         console.log("登录成功res", res);
         wx.setStorageSync('token', 'Bearer ' + res.data.access_token);
-        wx.setStorageSync('clientid', '2aeeae6eada0ddca866d775707cc5b11');
+        wx.setStorageSync('clientid', 'f54aa1a8bb820e9192267e4542182aec');
         app.globalData.token = 'Bearer ' + res.data.access_token;
-        app.globalData.clientid = '2aeeae6eada0ddca866d775707cc5b11';
+        app.globalData.clientid = 'f54aa1a8bb820e9192267e4542182aec';
 
         // 4. 获取用户信息并跳转
         this.getUser(res.data.firstLogin);
