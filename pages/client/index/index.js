@@ -379,20 +379,33 @@ Page({
         console.log('[设备列表] 接口返回的蓝牙设备列表为空');
         return [];
       }
-      return btActiveList.map((item, index) => ({
-        id: `bt_${index}`,
-        name: item.deviceName || item.btName || ('蓝牙设备' + (index + 1)),
-        modelName: item.deviceName || item.btName || '蓝牙设备',
-        sn: item.sn || '',
-        btName: item.btName || '',
-        mac: item.mac || '',
-        deviceId: item.mac || item.btName || '', // 蓝牙连接用标识，优先用 mac
-        activationDate: this.formatTime(item.createTime) || '--',
-        status: 'active',
-        connectionType: 'bluetooth',
-        signalStrength: 0,
-        online: false
-      }));
+
+      // 获取本地缓存的蓝牙设备信息，用于恢复 iOS 的 UUID
+      const savedBTDevices = wx.getStorageSync('savedBTDevices') || [];
+
+      return btActiveList.map((item, index) => {
+        // 优先从本地缓存寻找匹配的设备（通过 SN 匹配）
+        const cachedDevice = savedBTDevices.find(d => d.sn === item.sn);
+
+        // 如果有缓存且缓存中有有效的 deviceId，则使用缓存的 deviceId
+        // 主要是为了解决 iOS 下 MAC 地址无法作为 deviceId 的问题
+        const effectiveDeviceId = (cachedDevice && cachedDevice.deviceId) ? cachedDevice.deviceId : (item.mac || item.btName || '');
+
+        return {
+          id: `bt_${index}`,
+          name: item.deviceName || item.btName || ('蓝牙设备' + (index + 1)),
+          modelName: item.deviceName || item.btName || '蓝牙设备',
+          sn: item.sn || '',
+          btName: item.btName || '',
+          mac: item.mac || '',
+          deviceId: effectiveDeviceId, // 蓝牙连接用标识
+          activationDate: this.formatTime(item.createTime) || '--',
+          status: 'active',
+          connectionType: 'bluetooth',
+          signalStrength: 0,
+          online: false
+        };
+      });
     } catch (error) {
       console.error('[设备列表] 解析蓝牙设备列表失败:', error);
       return [];
@@ -1776,13 +1789,9 @@ Page({
     const deviceId = e.currentTarget.dataset.id;
     const device = this.data.bluetoothDevices.find(d => d.deviceId === deviceId);
     this.stopSearch();
-    wx.closeBluetoothAdapter({
-      success: (res) => {
-        console.log('成功关闭蓝牙适配器')
-      }
-    });
+
     if (device) {
-      console.log('开始连接蓝牙设备')
+      console.log('开始连接蓝牙设备', deviceId)
       this._executeBTConnect(device);
     }
   },
@@ -1791,16 +1800,17 @@ Page({
   _executeBTConnect(device) {
     const deviceId = device.deviceId;
 
-    // 检查deviceId是否存在
-    if (!deviceId) {
-      console.error('[蓝牙连接] 设备缺少deviceId', device);
+    // 检查deviceId是否存在且格式正确
+    if (!deviceId || typeof deviceId !== 'string' || deviceId.trim() === '') {
+      console.error('[蓝牙连接] 设备缺少有效的 deviceId 或格式非法:', device);
       wx.showToast({
-        title: '设备信息不完整，请重新激活',
+        title: '蓝牙标识无效，请尝试重新搜索',
         icon: 'none',
-        duration: 2000
+        duration: 2500
       });
       return;
     }
+    console.log('[蓝牙连接] 准备连接设备:', device.name, 'DeviceId:', deviceId);
 
     // 如果已经在连接中且是同一个设备，不再重复操作
     if (this.data.isBluetoothConnected && this.data.connectedDevice && this.data.connectedDevice.deviceId === deviceId) {
@@ -1853,8 +1863,9 @@ Page({
           return;
         }
 
-        // 蓝牙已开启，继续连接
-        this.proceedBLEConnectionFromIndex(deviceId, device);
+        // 如果蓝牙已开启并可用，停止搜索并直接连接
+        this.stopSearch();
+        this._startBLEConnection(deviceId, device);
       },
       fail: (err) => {
         console.log('[蓝牙连接] 获取蓝牙状态失败，尝试初始化:', err);
@@ -1894,6 +1905,7 @@ Page({
 
   // 内部方法：执行实际的蓝牙连接
   _startBLEConnection(deviceId, device) {
+    console.log('[蓝牙连接] 执行 wx.createBLEConnection, deviceId:', deviceId);
     wx.showLoading({ title: '正在连接设备...', mask: true });
 
     // 设置连接超时（15秒）
