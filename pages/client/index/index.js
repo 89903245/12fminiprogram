@@ -1,6 +1,7 @@
 const app = getApp();
 var timer = require("../../../utils/wxTimer")
 const deviceApi = require("../../../utils/deviceApi");
+const repairApi = require("../../../utils/repairApi");
 const { FAULT_CODES } = require("../../../utils/faultCodes");
 
 let overTimeCount = 0;
@@ -1589,42 +1590,96 @@ Page({
   },
 
   // 检查故障状态
-  checkFaultStatus(newStatus) {
+  async checkFaultStatus(newStatus) {
     const errCode = parseInt(newStatus.err) || 0;
+    const lastErrCode = this.data.currentFaultInfo ? this.data.currentFaultInfo.errCode : 0;
 
     if (errCode > 0) {
-      // 有故障，获取故障信息
-      const faultInfo = FAULT_CODES[errCode];
+      // 当发生新故障时（与上一次不同）才触发弹窗与动作，防止重复执行
+      if (errCode === lastErrCode) {
+        return;
+      }
+
+      let faultInfo = null;
+      let errorCodeStr = `E${errCode}`;
+      if (errCode === 11) errorCodeStr = 'EF';
+      if (errCode === 12) errorCodeStr = 'HU';
+
+      // 1. 优先尝试从云端查询故障代码手册
+      try {
+        const res = await repairApi.getRepairManualList({
+          faultCode: errorCodeStr,
+          type: 1 // 假设这是故障代码的类型，或者不加
+        });
+        
+        if (res.code === 200 && res.data && res.data.length > 0) {
+          // 找第一条匹配记录
+          const cloudRecord = res.data[0];
+          console.log('[Fault] 云端获取故障代码成功:', cloudRecord);
+          // 适配云端返回的结构，并兼容本地所需的字段
+          faultInfo = {
+            code: cloudRecord.faultCode || errorCodeStr,
+            title: cloudRecord.faultName || '未知故障',
+            cause: cloudRecord.faultCause || '',
+            solutions: cloudRecord.solution ? cloudRecord.solution.split('\n') : ['请联系售后'],
+            videoUrl: cloudRecord.videoUrl || '',
+            // 假设云端未返回优先级时，默认设为2。
+            // 如果云端有定义级别，可替换为 cloudRecord.priority
+            priority: cloudRecord.priority || 2 
+          };
+        }
+      } catch (e) {
+        console.error('[Fault] 云端查询故障代码失败，降级使用本地配置:', e);
+      }
+
+      // 2. 如果云端查询失败或未找到，兜底使用本地 FAULT_CODES
+      if (!faultInfo) {
+        faultInfo = FAULT_CODES[errCode];
+        if (!faultInfo) {
+           const foundKey = Object.keys(FAULT_CODES).find(k => 
+             (errCode === 11 && FAULT_CODES[k].code === 'EF') || 
+             (errCode === 12 && FAULT_CODES[k].code === 'HU')
+           );
+           if (foundKey) faultInfo = FAULT_CODES[foundKey];
+        }
+      }
 
       if (faultInfo) {
-        console.log(`[Fault] 检测到故障 E${errCode}:`, faultInfo.title);
+        const priority = faultInfo.priority || 2; // 默认轻微
+        
+        console.log(`[Fault] 检测到故障 ${faultInfo.code}:`, faultInfo.title, '优先级:', priority);
+        wx.vibrateLong();
+
         this.setData({
           showFaultAlert: true,
+          showFaultManualOverlay: true,
           currentFaultInfo: {
             ...faultInfo,
-            errCode: errCode
+            errCode: errCode,
+            priority: priority
           }
         });
-
-        // 震动提醒
-        wx.vibrateLong();
       } else {
         // 未知故障代码
         console.warn(`[Fault] 未知故障代码: E${errCode}`);
+        wx.vibrateLong();
+        
         this.setData({
           showFaultAlert: true,
+          showFaultManualOverlay: true,
           currentFaultInfo: {
-            code: `E${errCode}`,
+            code: errorCodeStr,
             title: '未知故障',
             cause: '设备报告了一个未知的故障代码',
             solutions: ['请联系售后服务', '查看设备使用手册'],
-            errCode: errCode
+            errCode: errCode,
+            priority: 2
           }
         });
       }
     } else {
-      // 无故障，关闭警告
-      if (this.data.showFaultAlert) {
+      // 无故障，清除之前记录的警告
+      if (this.data.showFaultAlert || lastErrCode > 0) {
         console.log('[Fault] 故障已清除');
         this.setData({
           showFaultAlert: false,
@@ -1639,6 +1694,19 @@ Page({
     this.setData({
       showFaultAlert: false
     });
+  },
+
+  // 显示当前故障的手册弹窗
+  showFaultManual() {
+    if (this.data.deviceStatus.err > 0 && this.data.currentFaultInfo) {
+      wx.vibrateShort({ type: 'light' });
+      this.setData({ showFaultManualOverlay: true });
+    }
+  },
+
+  // 关闭当前故障的手册弹窗
+  closeFaultManual() {
+    this.setData({ showFaultManualOverlay: false });
   },
 
   // 跳转到维修手册
