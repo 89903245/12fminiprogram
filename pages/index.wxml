@@ -80,7 +80,7 @@
     <view class="login-prompt-card">
       <view class="prompt-header">
         <image class="prompt-icon" src="/images/logo.png" mode="aspectFit"></image>
-        <text class="prompt-title">颐尔福智慧生态</text>
+        <text class="prompt-title">卡友智慧生态平台</text>
         <text class="prompt-subtitle">为您实现一站式服务</text>
       </view>
       
