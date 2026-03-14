@@ -1,6 +1,7 @@
 const app = getApp();
 var timer = require("../../../utils/wxTimer")
 const deviceApi = require("../../../utils/deviceApi");
+const repairApi = require("../../../utils/repairApi");
 const { FAULT_CODES } = require("../../../utils/faultCodes");
 
 let overTimeCount = 0;
@@ -246,13 +247,37 @@ Page({
     const hasUserInfo = this.data.hasUserInfo
     if (userInfo && hasUserInfo) {
       console.log('加载已激活产品')
-      // 1. 加载云端已激活的4G/API产品
-      const myProductsList = await this.formatActivateProduct()
 
-      // 2. 从缓存加载已激活的蓝牙设备
-      const bluetoothDevicesList = this.formatBluetoothDevices()
+      // 一次接口调用，同时获取4G设备和蓝牙设备
+      let result = null;
+      try {
+        result = await deviceApi.getUserActiveDevice();
+        if (!this.handleApiResult(result)) {
+          result = null;
+        }
+      } catch (e) {
+        console.error('[设备列表] 接口请求失败:', e);
+      }
 
-      // 3. 合并列表 (4G设备在前，蓝牙设备在后)
+      // 1. 解析 4G 设备列表
+      const myProductsList = this.formatActivateProduct(result);
+
+      // 2. 解析蓝牙设备列表
+      // btActivelist / btActiveList 可能在 result 顶层，也可能在 result.data 内部
+      const btRaw = (result && result.btActivelist)
+        ? result.btActivelist
+        : (result && result.btActiveList)
+          ? result.btActiveList
+          : (result && result.data && result.data.btActivelist)
+            ? result.data.btActivelist
+            : (result && result.data && result.data.btActiveList)
+              ? result.data.btActiveList
+              : [];
+      const bluetoothDevicesList = this.formatBluetoothDevices(btRaw);
+      console.log('[设备列表] 蓝牙设备列表:', bluetoothDevicesList);
+      console.log('[设备列表] 接口完整返回结构:', JSON.stringify(result));
+
+      // 3. 合并列表1 (4G设备在前，蓝牙设备在后)
       const combinedList = [...myProductsList, ...bluetoothDevicesList];
 
       this.setData({
@@ -300,56 +325,90 @@ Page({
     }
   },
 
-  //加载用户已激活产品
-  async formatActivateProduct() {
-    const userInfo = this.data.userInfo;
-    const hasUserInfo = this.data.hasUserInfo;
-    if (hasUserInfo || userInfo) {
-      try {
-        // const result = await app.apiRequest('/pro/banding/my', 'GET');
-        const result = await deviceApi.getUserActiveDevice();
-        if (!this.handleApiResult(result)) return [];
-
-        // 检查调用是否成功
-        if (result && result.data) {
-          const res = result.data;
-          return res.map((item, index) => ({
-            id: index + 1,
-            name: item.modelName || (item.sn ? '驻车空调' + item.sn.slice(-4) : '模块设备'),
-            modelName: item.modelName || (item.sn ? '驻车空调' + item.sn.slice(-4) : '驻车空调'),
-            sn: item.sn, // 兼容现有逻辑
-            imei: item.imei, // 兼容现有逻辑
-            activationDate: this.formatTime(item.createTime) || '--',
-            warrantyDate: this.formatTime(item.expireTime) || '--',
-            image: item.finishImages && item.finishImages.length > 0 ? item.finishImages[0] : '',
-            status: 'active',
-            connectionType: '4g', // 标记为4G连接
-            signalStrength: 0 // 初始信号强度，后续从设备状态更新
-          }));
-        } else {
-          console.error('API调用失败或无数据');
-          return [];
-        }
-      } catch (error) {
-        console.error('获取激活产品时发生错误:', error);
-        wx.showToast({
-          title: error,
-          icon: '',
-        })
+  //加载用户已激活产品（apiData 为 loadUserData 传入的接口返回结果）
+  formatActivateProduct(apiData) {
+    try {
+      if (!apiData) {
+        console.warn('[设备列表] 接口数据为空');
         return [];
       }
-    }
 
+      // 兼容多种常见项目层结构：
+      // 情况1: result.data 本身是数组
+      // 情况2: result.data 是对象， data 数组在 result.data.activeList / result.data.list / result.data.records
+      let list = null;
+      if (apiData.data && Array.isArray(apiData.data.bindings)) {
+        list = apiData.data.bindings;
+      } else if (Array.isArray(apiData.data)) {
+        list = apiData.data;
+      } else if (apiData.data && Array.isArray(apiData.data.activeList)) {
+        list = apiData.data.activeList;
+      } else if (apiData.data && Array.isArray(apiData.data.list)) {
+        list = apiData.data.list;
+      } else if (apiData.data && Array.isArray(apiData.data.records)) {
+        list = apiData.data.records;
+      }
+
+      if (!list) {
+        console.warn('[设备列表] 未找到 4G 设备数组，实际 data 内容:', JSON.stringify(apiData.data));
+        return [];
+      }
+
+      return list.map((item, index) => ({
+        id: index + 1,
+        name: item.modelName || (item.sn ? '驻车空调' + item.sn.slice(-4) : '模块设备'),
+        modelName: item.modelName || (item.sn ? '驻车空调' + item.sn.slice(-4) : '驻车空调'),
+        sn: item.sn,
+        imei: item.imei,
+        activationDate: this.formatTime(item.createTime) || '--',
+        warrantyDate: this.formatTime(item.expireTime) || '--',
+        image: item.finishImages && item.finishImages.length > 0 ? item.finishImages[0] : '',
+        status: 'active',
+        connectionType: '4g',
+        signalStrength: 0
+      }));
+    } catch (error) {
+      console.error('[设备列表] 解析 4G 设备列表失败:', error);
+      return [];
+    }
   },
 
-  // 从缓存加载用户已激活的蓝牙设备（4G设备仍从数据库查）
-  formatBluetoothDevices() {
+  // 格式化蓝牙设备列表（来自接口返回的 btActiveList）
+  formatBluetoothDevices(btActiveList) {
     try {
+      if (!btActiveList || btActiveList.length === 0) {
+        console.log('[设备列表] 接口返回的蓝牙设备列表为空');
+        return [];
+      }
+
+      // 获取本地缓存的蓝牙设备信息，用于恢复 iOS 的 UUID
       const savedBTDevices = wx.getStorageSync('savedBTDevices') || [];
-      console.log('[设备列表] 从缓存获取到的蓝牙设备:', savedBTDevices);
-      return savedBTDevices;
+
+      return btActiveList.map((item, index) => {
+        // 优先从本地缓存寻找匹配的设备（通过 SN 匹配）
+        const cachedDevice = savedBTDevices.find(d => d.sn === item.sn);
+
+        // 如果有缓存且缓存中有有效的 deviceId，则使用缓存的 deviceId
+        // 主要是为了解决 iOS 下 MAC 地址无法作为 deviceId 的问题
+        const effectiveDeviceId = (cachedDevice && cachedDevice.deviceId) ? cachedDevice.deviceId : (item.mac || item.btName || '');
+
+        return {
+          id: `bt_${index}`,
+          name: item.deviceName || item.btName || ('蓝牙设备' + (index + 1)),
+          modelName: item.deviceName || item.btName || '蓝牙设备',
+          sn: item.sn || '',
+          btName: item.btName || '',
+          mac: item.mac || '',
+          deviceId: effectiveDeviceId, // 蓝牙连接用标识
+          activationDate: this.formatTime(item.createTime) || '--',
+          status: 'active',
+          connectionType: 'bluetooth',
+          signalStrength: 0,
+          online: false
+        };
+      });
     } catch (error) {
-      console.error('[设备列表] 获取蓝牙设备缓存时发生错误:', error);
+      console.error('[设备列表] 解析蓝牙设备列表失败:', error);
       return [];
     }
   },
@@ -517,9 +576,27 @@ Page({
           // 如果是离线状态，重新开启轮询
           console.log('[设备列表] 点击离线4G设备 -> 尝试重连刷新');
           this.initPolling();
-          this.loadDeviceStatus(true);
+          wx.showLoading({ title: '正在连接...', mask: true });
+          this.loadDeviceStatus(true).then(isConnected => {
+            wx.hideLoading();
+            if (isConnected) {
+              wx.showToast({ title: '连接成功', icon: 'success' });
+            } else {
+              wx.showModal({ title: '连接失败', content: '设备离线，请检查设备是否通电', showCancel: false });
+              this.setData({
+                deviceStatus: { ...this.data.offlineDeviceStatus, timerDisplay: '00:00' },
+                deviceOnline: false
+              });
+            }
+          }).catch(() => {
+            wx.hideLoading();
+            wx.showModal({ title: '连接失败', content: '系统连接异常，请重试', showCancel: false });
+            this.setData({
+              deviceStatus: { ...this.data.offlineDeviceStatus, timerDisplay: '00:00' },
+              deviceOnline: false
+            });
+          });
           this.startIdlePolling();
-          wx.showToast({ title: '正在连接...', icon: 'loading' });
         }
         this.setData({ showDeviceModal: false });
         return;
@@ -541,14 +618,29 @@ Page({
         deviceOnline: false
       });
       wx.setStorageSync('selectedDeviceImei', device.sn || device.imei);
-      wx.showToast({
-        title: `已切换至 ${device.sn || '新设备'}`,
-        icon: 'none'
-      });
 
       // 切换设备后对新设备继续轮询
       this.initPolling();
-      this.loadDeviceStatus(true);
+      wx.showLoading({ title: '切换并连接...', mask: true });
+      this.loadDeviceStatus(true, this._dataVersion).then(isConnected => {
+        wx.hideLoading();
+        if (isConnected) {
+          wx.showToast({ title: `已连接至 ${device.sn || '新设备'}`, icon: 'success' });
+        } else {
+          wx.showModal({ title: '连接失败', content: '设备离线，请检查设备是否通电', showCancel: false });
+          this.setData({
+            deviceStatus: { ...this.data.offlineDeviceStatus, timerDisplay: '00:00' },
+            deviceOnline: false
+          });
+        }
+      }).catch(() => {
+        wx.hideLoading();
+        wx.showModal({ title: '连接失败', content: '系统连接异常，请重试', showCancel: false });
+        this.setData({
+          deviceStatus: { ...this.data.offlineDeviceStatus, timerDisplay: '00:00' },
+          deviceOnline: false
+        });
+      });
       this.startIdlePolling();
     }
   },
@@ -577,7 +669,9 @@ Page({
       connectedDevice: null,
       serviceId: '',
       characteristicId: '',
-      'deviceStatus.online': false
+      'deviceStatus.online': false,
+      deviceStatus: { ...this.data.offlineDeviceStatus, timerDisplay: '00:00' },
+      deviceOnline: false
     });
 
     // 同步清除全局状态
@@ -594,8 +688,8 @@ Page({
 
     const deviceLabel = device.name || device.sn || '该设备';
     const confirmContent = device.connectionType === 'bluetooth'
-      ? `确定要移除蓝牙设备【${deviceLabel}】吗？\n\n此操作将删除服务器上的绑定记录，移除后该设备将无法使用智能遥控功能，需重新激活才能恢复。`
-      : `确定要解绑4G设备【${deviceLabel}】吗？\n\n此操作将从服务器移除绑定关系，解绑后该设备将无法使用智能遥控功能，需重新激活才能恢复。`;
+      ? `确定要移除蓝牙设备【${deviceLabel}】吗？\n\n移除后该设备将无法使用智能遥控功能，需重新绑定才能恢复。`
+      : `确定要解绑4G设备【${deviceLabel}】吗？\n\n解绑后该设备将无法使用智能遥控功能，需重新绑定才能恢复。`;
 
     wx.showModal({
       title: '确认移除设备',
@@ -652,8 +746,9 @@ Page({
 
             this.setData({
               deviceStatus: {
-                ...this.data.offlineDeviceStatus,
-              }
+                ...this.data.offlineDeviceStatus, timerDisplay: '00:00'
+              },
+              deviceOnline: false
             })
           } else {
             // 4G设备，尝试调用解绑接口
@@ -967,6 +1062,7 @@ Page({
             this.startIdlePolling();
           }
           console.log("本地保存设备状态:", this.data.deviceStatus)
+          return true; // 新增：返回成功标志
         }
         else if (res.code === 500) {
           this._statusFailCount = (this._statusFailCount || 0) + 1;
@@ -975,7 +1071,7 @@ Page({
           // 一旦接口返回设备离线，立即用新对象更新为离线、数据为空，保证界面刷新
           if (res.msg === '获取属性失败:设备不在线') {
             this.setData({
-              deviceStatus: { ...this.data.offlineDeviceStatus },
+              deviceStatus: { ...this.data.offlineDeviceStatus, timerDisplay: '00:00' },
               deviceOnline: false
             });
           }
@@ -983,8 +1079,13 @@ Page({
           // 只有连续失败3次才彻底停止轮询并提示
           if (this._statusFailCount >= 3) {
             if (res.msg === '获取属性失败:设备不在线') {
-              wx.showToast({ title: '设备已离线', icon: 'error' });
+              wx.showModal({ title: '连接中断', content: '设备已离线，请检查设备是否通电', showCancel: false });
             }
+            
+            this.setData({
+              deviceStatus: { ...this.data.offlineDeviceStatus, timerDisplay: '00:00' },
+              deviceOnline: false
+            });
 
             this.stopAllPolling();
             // 只有设备在线时才显示下拉刷新提示
@@ -1000,8 +1101,14 @@ Page({
         }
       }
       console.log('加载当前选中设备：', device)
+      return false; // 新增：返回失败标志
     } catch (error) {
       console.error('加载设备状态失败:', error);
+      this.setData({
+        deviceStatus: { ...this.data.offlineDeviceStatus, timerDisplay: '00:00' },
+        deviceOnline: false
+      });
+      return false; // 新增：返回失败标志
     } finally {
       this._isLoadingStatus = false;
       this.checkFaultStatus(this.data.deviceStatus);
@@ -1147,7 +1254,7 @@ Page({
     const status = this.data.deviceStatus;
 
     if (!device || !status.online) {
-      wx.showToast({ title: '设备不在线', icon: 'error' });
+      wx.showModal({ title: '操作失败', content: '设备不在线，请检查设备是否通电', showCancel: false });
       return;
     }
 
@@ -1483,42 +1590,96 @@ Page({
   },
 
   // 检查故障状态
-  checkFaultStatus(newStatus) {
+  async checkFaultStatus(newStatus) {
     const errCode = parseInt(newStatus.err) || 0;
+    const lastErrCode = this.data.currentFaultInfo ? this.data.currentFaultInfo.errCode : 0;
 
     if (errCode > 0) {
-      // 有故障，获取故障信息
-      const faultInfo = FAULT_CODES[errCode];
+      // 当发生新故障时（与上一次不同）才触发弹窗与动作，防止重复执行
+      if (errCode === lastErrCode) {
+        return;
+      }
+
+      let faultInfo = null;
+      let errorCodeStr = `E${errCode}`;
+      if (errCode === 11) errorCodeStr = 'EF';
+      if (errCode === 12) errorCodeStr = 'HU';
+
+      // 1. 优先尝试从云端查询故障代码手册
+      try {
+        const res = await repairApi.getRepairManualList({
+          faultCode: errorCodeStr,
+          type: 1 // 假设这是故障代码的类型，或者不加
+        });
+        
+        if (res.code === 200 && res.data && res.data.length > 0) {
+          // 找第一条匹配记录
+          const cloudRecord = res.data[0];
+          console.log('[Fault] 云端获取故障代码成功:', cloudRecord);
+          // 适配云端返回的结构，并兼容本地所需的字段
+          faultInfo = {
+            code: cloudRecord.faultCode || errorCodeStr,
+            title: cloudRecord.faultName || '未知故障',
+            cause: cloudRecord.faultCause || '',
+            solutions: cloudRecord.solution ? cloudRecord.solution.split('\n') : ['请联系售后'],
+            videoUrl: cloudRecord.videoUrl || '',
+            // 假设云端未返回优先级时，默认设为2。
+            // 如果云端有定义级别，可替换为 cloudRecord.priority
+            priority: cloudRecord.priority || 2 
+          };
+        }
+      } catch (e) {
+        console.error('[Fault] 云端查询故障代码失败，降级使用本地配置:', e);
+      }
+
+      // 2. 如果云端查询失败或未找到，兜底使用本地 FAULT_CODES
+      if (!faultInfo) {
+        faultInfo = FAULT_CODES[errCode];
+        if (!faultInfo) {
+           const foundKey = Object.keys(FAULT_CODES).find(k => 
+             (errCode === 11 && FAULT_CODES[k].code === 'EF') || 
+             (errCode === 12 && FAULT_CODES[k].code === 'HU')
+           );
+           if (foundKey) faultInfo = FAULT_CODES[foundKey];
+        }
+      }
 
       if (faultInfo) {
-        console.log(`[Fault] 检测到故障 E${errCode}:`, faultInfo.title);
+        const priority = faultInfo.priority || 2; // 默认轻微
+        
+        console.log(`[Fault] 检测到故障 ${faultInfo.code}:`, faultInfo.title, '优先级:', priority);
+        wx.vibrateLong();
+
         this.setData({
           showFaultAlert: true,
+          showFaultManualOverlay: true,
           currentFaultInfo: {
             ...faultInfo,
-            errCode: errCode
+            errCode: errCode,
+            priority: priority
           }
         });
-
-        // 震动提醒
-        wx.vibrateLong();
       } else {
         // 未知故障代码
         console.warn(`[Fault] 未知故障代码: E${errCode}`);
+        wx.vibrateLong();
+        
         this.setData({
           showFaultAlert: true,
+          showFaultManualOverlay: true,
           currentFaultInfo: {
-            code: `E${errCode}`,
+            code: errorCodeStr,
             title: '未知故障',
             cause: '设备报告了一个未知的故障代码',
             solutions: ['请联系售后服务', '查看设备使用手册'],
-            errCode: errCode
+            errCode: errCode,
+            priority: 2
           }
         });
       }
     } else {
-      // 无故障，关闭警告
-      if (this.data.showFaultAlert) {
+      // 无故障，清除之前记录的警告
+      if (this.data.showFaultAlert || lastErrCode > 0) {
         console.log('[Fault] 故障已清除');
         this.setData({
           showFaultAlert: false,
@@ -1533,6 +1694,19 @@ Page({
     this.setData({
       showFaultAlert: false
     });
+  },
+
+  // 显示当前故障的手册弹窗
+  showFaultManual() {
+    if (this.data.deviceStatus.err > 0 && this.data.currentFaultInfo) {
+      wx.vibrateShort({ type: 'light' });
+      this.setData({ showFaultManualOverlay: true });
+    }
+  },
+
+  // 关闭当前故障的手册弹窗
+  closeFaultManual() {
+    this.setData({ showFaultManualOverlay: false });
   },
 
   // 跳转到维修手册
@@ -1711,13 +1885,9 @@ Page({
     const deviceId = e.currentTarget.dataset.id;
     const device = this.data.bluetoothDevices.find(d => d.deviceId === deviceId);
     this.stopSearch();
-    wx.closeBluetoothAdapter({
-      success: (res) => {
-        console.log('成功关闭蓝牙适配器')
-      }
-    });
+
     if (device) {
-      console.log('开始连接蓝牙设备')
+      console.log('开始连接蓝牙设备', deviceId)
       this._executeBTConnect(device);
     }
   },
@@ -1726,16 +1896,17 @@ Page({
   _executeBTConnect(device) {
     const deviceId = device.deviceId;
 
-    // 检查deviceId是否存在
-    if (!deviceId) {
-      console.error('[蓝牙连接] 设备缺少deviceId', device);
+    // 检查deviceId是否存在且格式正确
+    if (!deviceId || typeof deviceId !== 'string' || deviceId.trim() === '') {
+      console.error('[蓝牙连接] 设备缺少有效的 deviceId 或格式非法:', device);
       wx.showToast({
-        title: '设备信息不完整，请重新激活',
+        title: '蓝牙标识无效，请尝试重新搜索',
         icon: 'none',
-        duration: 2000
+        duration: 2500
       });
       return;
     }
+    console.log('[蓝牙连接] 准备连接设备:', device.name, 'DeviceId:', deviceId);
 
     // 如果已经在连接中且是同一个设备，不再重复操作
     if (this.data.isBluetoothConnected && this.data.connectedDevice && this.data.connectedDevice.deviceId === deviceId) {
@@ -1788,8 +1959,9 @@ Page({
           return;
         }
 
-        // 蓝牙已开启，继续连接
-        this.proceedBLEConnectionFromIndex(deviceId, device);
+        // 如果蓝牙已开启并可用，停止搜索并直接连接
+        this.stopSearch();
+        this._startBLEConnection(deviceId, device);
       },
       fail: (err) => {
         console.log('[蓝牙连接] 获取蓝牙状态失败，尝试初始化:', err);
@@ -1829,12 +2001,19 @@ Page({
 
   // 内部方法：执行实际的蓝牙连接
   _startBLEConnection(deviceId, device) {
+    console.log('[蓝牙连接] 执行 wx.createBLEConnection, deviceId:', deviceId);
     wx.showLoading({ title: '正在连接设备...', mask: true });
 
     // 设置连接超时（15秒）
     const connectionTimeout = setTimeout(() => {
       wx.hideLoading();
       wx.closeBLEConnection({ deviceId });
+
+      this.setData({
+        deviceStatus: { ...this.data.offlineDeviceStatus, timerDisplay: '00:00' },
+        deviceOnline: false,
+        isBluetoothConnected: false
+      });
 
       wx.showModal({
         title: '连接超时',
@@ -1922,6 +2101,12 @@ Page({
         clearTimeout(connectionTimeout); // 清除超时计时器
         console.error('蓝牙连接失败', err);
         wx.hideLoading();
+
+        this.setData({
+          deviceStatus: { ...this.data.offlineDeviceStatus, timerDisplay: '00:00' },
+          deviceOnline: false,
+          isBluetoothConnected: false
+        });
 
         // 根据错误码给出具体提示
         let errorTitle = '连接失败';
@@ -2436,7 +2621,9 @@ Page({
         this.setData({
           isBluetoothConnected: false,
           connectedDevice: null,
-          'deviceStatus.online': false
+          'deviceStatus.online': false,
+          deviceStatus: { ...this.data.offlineDeviceStatus, timerDisplay: '00:00' },
+          deviceOnline: false
         });
       }
     })

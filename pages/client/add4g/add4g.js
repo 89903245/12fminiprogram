@@ -81,9 +81,23 @@ Page({
         }
 
         this.setData({ isSubmitting: true });
-        wx.showLoading({ title: '正在绑定...' });
+        wx.showLoading({ title: '正在检测设备...' });
 
         try {
+            // 0. 先调用接口/checkcreatetime 根据sn判断create_time是否在2026年2月27日之前
+            const checkRes = await deviceApi.checkCreateTime(sn);
+            let isOldDevice = false;
+            if (checkRes && checkRes.code === 200 && checkRes.data && checkRes.data.createTime) {
+                const createTimeStr = checkRes.data.createTime.replace(/-/g, '/');
+                const createDate = new Date(createTimeStr);
+                const cutoffDate = new Date('2026/02/27 00:00:00');
+                if (createDate < cutoffDate) {
+                    isOldDevice = true;
+                }
+            }
+
+            wx.showLoading({ title: '正在绑定...' });
+
             // 1. 绑定接口
             const bindRes = await deviceApi.bind4GDevice(sn, imei);
             console.log('绑定结果:', bindRes);
@@ -96,7 +110,7 @@ Page({
             wx.showLoading({ title: '正在激活...' });
 
             // 2. 激活接口
-            const password = imei.substring(imei.length - 6);
+            const password = isOldDevice ? '' : imei.substring(imei.length - 6);
             const activateRes = await deviceApi.activateDevice(sn, password);
             console.log('激活结果:', activateRes);
 

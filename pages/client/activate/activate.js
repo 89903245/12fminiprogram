@@ -1,6 +1,7 @@
 // pages/client/activate/activate.js
 const app = getApp();
 const deviceApi = require('../../../utils/deviceApi.js');
+const repairApi = require('../../../utils/repairApi.js');
 
 Page({
   data: {
@@ -263,16 +264,49 @@ Page({
       return;
     }
 
-    // 显示自定义确认弹窗
-    this.showPasswordModal();
+    wx.showLoading({ title: '正在检测设备...' });
+    try {
+      const checkRes = await deviceApi.checkCreateTime(sn);
+      let isOldDevice = false;
+      if (checkRes && checkRes.code === 200 && checkRes.data && checkRes.data.createTime) {
+        const createTimeStr = checkRes.data.createTime.replace(/-/g, '/');
+        const createDate = new Date(createTimeStr);
+        const cutoffDate = new Date('2026/02/27 00:00:00');
+        if (createDate < cutoffDate) {
+          isOldDevice = true;
+        }
+      }
+      this.setData({ isOldDevice });
+      wx.hideLoading();
+
+      if (isOldDevice) {
+        // 老设备不显示密码弹窗，直接激活
+        this.confirmActivation();
+      } else {
+        // 新设备显示密码弹窗
+        this.showPasswordModal();
+      }
+    } catch (error) {
+      console.error('检测设备失败:', error);
+      wx.hideLoading();
+      // 报错时默认按新设备处理，显示密码框
+      this.setData({ isOldDevice: false });
+      this.showPasswordModal();
+    }
   },
 
   // 确认激活执行
   async confirmActivation() {
-    const password = this.data.inputPassword.trim();
-    if (!password || password.length !== 6) {
-      wx.showToast({ title: '请输入6位数字密码', icon: 'none' });
-      return;
+    const { isOldDevice, inputPassword } = this.data;
+    let password = inputPassword.trim();
+
+    if (!isOldDevice) {
+      if (!password || password.length !== 6) {
+        wx.showToast({ title: '请输入6位数字密码', icon: 'none' });
+        return;
+      }
+    } else {
+      password = ''; // 老设备不需要输入密码，传空
     }
 
     this.setData({ isSubmitting: true });
@@ -280,9 +314,10 @@ Page({
     wx.showLoading({ title: '正在激活...' });
 
     try {
+      const sn = this.data.formData.productCode;
       // 调用新的绑定接口，提交 SN 码和密码
       const result = await app.apiRequest("/pro/banding/bind", "POST", {
-        sn: this.data.formData.productCode,
+        sn: sn,
         password: password
       });
 
@@ -335,5 +370,52 @@ Page({
     wx.redirectTo({
       url: '/pages/client/add4g/add4g'
     });
+  },
+
+  // 播放操作指导视频
+  async onPlayGuideVideo() {
+    wx.showLoading({ title: '加载中...' });
+
+    try {
+      const res = await repairApi.getManualList({
+        code: '操作指南',
+        title: '4G'
+      });
+      if (res && res.code === 200 && res.rows && res.rows.length > 0) {
+        const videoUrl = res.rows[0].videoUrl;
+
+        if (!videoUrl) {
+          throw new Error('暂无视频地址');
+        }
+
+        // 使用预览媒体功能播放视频
+        wx.previewMedia({
+          sources: [{
+            url: videoUrl,
+            type: 'video'
+          }],
+          success: () => {
+            wx.hideLoading();
+          },
+          fail: (err) => {
+            wx.hideLoading();
+            console.error('播放视频失败:', err);
+            wx.showToast({
+              title: '播放失败',
+              icon: 'none'
+            });
+          }
+        });
+      } else {
+        throw new Error('未找到操作指南');
+      }
+    } catch (err) {
+      wx.hideLoading();
+      console.error('获取指导视频失败:', err);
+      wx.showToast({
+        title: '暂无指导视频',
+        icon: 'none'
+      });
+    }
   }
 })

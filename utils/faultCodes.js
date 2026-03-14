@@ -1,7 +1,7 @@
 // 故障代码数据映射 - 同步自 manual 页面
 const FAULT_CODES = {
     1: {
-        code: 'E1',
+        code: 'LU',
         title: '电池电压过低',
         cause: '系统检测到电池电压低于设定阈值',
         checks: ['显示屏电压显示'],
@@ -10,7 +10,8 @@ const FAULT_CODES = {
             '检查电源线接触是否良好',
             '检查电线规格是否满足要求'
         ],
-        videoUrl: 'https://cdn.example.com/videos/E1_E12_low_voltage.mp4'
+        videoUrl: '',
+        priority: 2
     },
     2: {
         code: 'E2',
@@ -23,7 +24,8 @@ const FAULT_CODES = {
             '检查冷凝器是否过脏',
             '断电30秒后重新启动'
         ],
-        videoUrl: ''
+        videoUrl: '',
+        priority: 1
     },
     3: {
         code: 'E3',
@@ -35,7 +37,8 @@ const FAULT_CODES = {
             '检查制冷剂压力是否过高',
             '更换控制器或压缩机'
         ],
-        videoUrl: ''
+        videoUrl: '',
+        priority: 1
     },
     4: {
         code: 'E4',
@@ -47,7 +50,8 @@ const FAULT_CODES = {
             '检查加长电源线是否过细',
             '测量开机负载下的实时电压'
         ],
-        videoUrl: ''
+        videoUrl: '',
+        priority: 2
     },
     5: {
         code: 'E5',
@@ -58,7 +62,8 @@ const FAULT_CODES = {
             '断电重启测试',
             '若持续报错请更换控制器'
         ],
-        videoUrl: ''
+        videoUrl: '',
+        priority: 1
     },
     6: {
         code: 'E6',
@@ -70,7 +75,8 @@ const FAULT_CODES = {
             '清理风机叶片异物',
             '更换损坏的室外风机'
         ],
-        videoUrl: ''
+        videoUrl: '',
+        priority: 1
     },
     7: {
         code: 'E7',
@@ -82,7 +88,8 @@ const FAULT_CODES = {
             '测量压缩机线圈阻值',
             '更换连接线或控制器'
         ],
-        videoUrl: ''
+        videoUrl: '',
+        priority: 1
     },
     8: {
         code: 'E8',
@@ -92,7 +99,8 @@ const FAULT_CODES = {
             '检查风机信号线',
             '更换风机'
         ],
-        videoUrl: ''
+        videoUrl: '',
+        priority: 1
     },
     9: {
         code: 'E9',
@@ -102,7 +110,8 @@ const FAULT_CODES = {
             '检查冷凝器散热情况',
             '检查冷媒填充量是否过多'
         ],
-        videoUrl: ''
+        videoUrl: '',
+        priority: 1
     },
     10: {
         code: 'E10',
@@ -112,7 +121,8 @@ const FAULT_CODES = {
             '检查风机保险连接',
             '更换控制器'
         ],
-        videoUrl: ''
+        videoUrl: '',
+        priority: 1
     },
     11: {
       code: 'EF',
@@ -122,7 +132,8 @@ const FAULT_CODES = {
           '检查风机保险连接',
           '更换面板'
       ],
-      videoUrl: ''
+      videoUrl: '',
+      priority: 1
     },
     12: {
       code: 'HU',
@@ -132,7 +143,8 @@ const FAULT_CODES = {
           '更换12v/24v电源',
           '更换面板'
       ],
-      videoUrl: ''
+      videoUrl: '',
+      priority: 2
   },
 };
 

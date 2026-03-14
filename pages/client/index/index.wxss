@@ -9,6 +9,68 @@
   box-sizing: border-box;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  transition: background 0.5s ease;
+}
+
+/* 严重故障背景渐变 */
+.client-home.severe-fault-bg {
+  background: linear-gradient(180deg, #ff4d4f 0%, #fff1f0 50%, #f5f5f5 100%) !important;
+}
+
+/* 轻微故障背景渐变 */
+.client-home.minor-fault-bg {
+  background: linear-gradient(180deg, #faad14 0%, #fffbe6 50%, #f5f5f5 100%) !important;
+}
+
+/* 严重故障 - 柔和对比红色主题部件 */
+.client-home.severe-fault-bg .power-btn,
+.client-home.severe-fault-bg .device-selector-container,
+.client-home.severe-fault-bg .icon-btn,
+.client-home.severe-fault-bg .control-pill {
+  background-color: #fff1f0 !important;
+  border-color: #ffa39e !important;
+  box-shadow: 0 6rpx 20rpx rgba(255, 77, 79, 0.15) !important;
+}
+.client-home.severe-fault-bg .display-screen {
+  background: linear-gradient(180deg, #fff1f0 0%, #ffffff 100%) !important;
+  border: 1rpx solid #ffa39e !important;
+  box-shadow: 0 10rpx 30rpx rgba(255, 77, 79, 0.12) !important;
+}
+
+/* 轻微故障 - 柔和对比黄色主题部件 */
+.client-home.minor-fault-bg .power-btn,
+.client-home.minor-fault-bg .device-selector-container,
+.client-home.minor-fault-bg .icon-btn,
+.client-home.minor-fault-bg .control-pill {
+  background-color: #fffbe6 !important;
+  border-color: #ffe58f !important;
+  box-shadow: 0 6rpx 20rpx rgba(250, 173, 20, 0.15) !important;
+}
+.client-home.minor-fault-bg .display-screen {
+  background: linear-gradient(180deg, #fffbe6 0%, #ffffff 100%) !important;
+  border: 1rpx solid #ffe58f !important;
+  box-shadow: 0 10rpx 30rpx rgba(250, 173, 20, 0.12) !important;
+}
+
+/* 按钮高亮特殊处理 (保持电源键开着时的翠绿色) */
+.client-home.severe-fault-bg .power-btn.active,
+.client-home.minor-fault-bg .power-btn.active {
+  background-color: #00bfa5 !important;
+  border-color: #008a78 !important;
+}
+
+/* 控件内部小按钮(加减号等)背景色，使其比基底深一点点 */
+.client-home.severe-fault-bg .control-btn,
+.client-home.minor-fault-bg .control-btn {
+  background-color: rgba(0, 0, 0, 0.02) !important;
+}
+
+/* 让设备选择器的椭圆边框融入主题 */
+.client-home.severe-fault-bg .device-picker-wrap {
+  border-color: #ffa39e !important;
+}
+.client-home.minor-fault-bg .device-picker-wrap {
+  border-color: #ffe58f !important;
 }
 
 /* 刷新停止提示 */
@@ -283,6 +345,166 @@
 .fault-btn-primary:active {
   background: linear-gradient(135deg, #096dd9 0%, #0050b3 100%);
   box-shadow: 0 2rpx 8rpx rgba(24, 144, 255, 0.4);
+}
+
+/* 闪烁特效 */
+@keyframes fastBlink {
+  0%, 100% { opacity: 1; color: #ff4d4f; transform: scale(1); }
+  50% { opacity: 0.5; color: #ff0000; transform: scale(1.1); text-shadow: 0 0 10rpx #ff4d4f; }
+}
+
+.display-value.fault-code.blinking {
+  animation: fastBlink 1s infinite;
+  display: inline-block;
+}
+
+@keyframes fastBlinkWarning {
+  0%, 100% { opacity: 1; color: #faad14; transform: scale(1); }
+  50% { opacity: 0.5; color: #d46b08; transform: scale(1.1); text-shadow: 0 0 10rpx #faad14; }
+}
+
+.display-value.fault-code.blinking-warning {
+  animation: fastBlinkWarning 1s infinite;
+  display: inline-block;
+  color: #faad14;
+}
+
+/* 故障手册弹窗样式（基于manual-card） */
+.fault-manual-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 4000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30rpx;
+  animation: fadeIn 0.3s ease;
+}
+
+.manual-card-popup {
+  background: #ffffff;
+  border-radius: 20rpx;
+  width: 100%;
+  max-width: 680rpx;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8rpx 30rpx rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+.manual-card-popup .card-header {
+  padding: 30rpx;
+  display: flex;
+  align-items: center;
+  border-bottom: 1rpx solid #f1f5f9;
+  position: relative;
+}
+
+.manual-card-popup .code-badge {
+  background: #eff6ff;
+  color: #2563eb;
+  padding: 8rpx 20rpx;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  font-weight: 700;
+  margin-right: 24rpx;
+  min-width: 100rpx;
+  text-align: center;
+  border: 1rpx solid #dbeafe;
+}
+
+.manual-card-popup .title-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-right: 40rpx;
+}
+
+.manual-card-popup .fault-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1e293b;
+  margin-bottom: 4rpx;
+}
+
+.manual-card-popup .fault-cause {
+  font-size: 24rpx;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+.manual-card-popup .close-btn {
+  position: absolute;
+  top: 20rpx;
+  right: 20rpx;
+  font-size: 40rpx;
+  color: #999;
+  width: 60rpx;
+  height: 60rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.manual-card-popup .card-body {
+  padding: 0 30rpx 30rpx;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.manual-card-popup .info-section {
+  margin-top: 24rpx;
+}
+.manual-card-popup .label {
+  display: flex;
+  align-items: center;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 12rpx;
+}
+.manual-card-popup .dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  margin-right: 12rpx;
+}
+.manual-card-popup .dot.blue { background: #3b82f6; }
+.manual-card-popup .dot.orange { background: #f59e0b; }
+.manual-card-popup .dot.green { background: #10b981; }
+.manual-card-popup .dot.purple { background: #8b5cf6; }
+
+.manual-card-popup .text {
+  font-size: 26rpx;
+  color: #64748b;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.manual-card-popup .solution-list { display: flex; flex-direction: column; gap: 12rpx; }
+.manual-card-popup .solution-item { display: flex; font-size: 26rpx; color: #475569; }
+.manual-card-popup .num { color: #1890ff; font-weight: bold; margin-right: 10rpx; }
+.manual-card-popup .sol-text { flex: 1; line-height: 1.5; }
+
+.manual-card-popup .video-section {
+  margin-top: 24rpx;
+}
+.manual-card-popup .video-container {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #f1f5f9;
+  border-radius: 16rpx;
+  overflow: hidden;
+}
+.manual-card-popup .fault-video { width: 100%; height: 100%; }
+
+.manual-card-popup .card-footer {
+  padding: 24rpx 30rpx;
+  border-top: 1rpx solid #f1f5f9;
 }
 
 /* 远程遥控界面 (Main Section) */
@@ -678,6 +900,12 @@
 
 .display-value.error {
   color: #ff4d4f;
+  font-weight: bold;
+}
+
+.display-value.warning {
+  color: #faad14;
+  font-weight: bold;
 }
 
 .display-value.nomal {
@@ -1331,8 +1559,8 @@
 
 /* 连接方式指示器 */
 .device-connection-indicator {
-  width: 40rpx;
-  height: 40rpx;
+  width: 60rpx;
+  height: 60rpx;
   margin-right: 20rpx;
   display: flex;
   align-items: center;
@@ -1367,12 +1595,16 @@
 }
 
 .connection-icon {
-  width: 40rpx;
-  height: 40rpx;
+  width: 60rpx;
+  height: 60rpx;
 }
 
-.bluetooth-icon {
+.is-connected {
   filter: brightness(0) saturate(100%) invert(42%) sepia(93%) saturate(1352%) hue-rotate(187deg) brightness(119%) contrast(119%);
+}
+
+.is-disconnected {
+  filter: brightness(0); /* 显示为纯黑 */
 }
 
 /* 4G信号条 */

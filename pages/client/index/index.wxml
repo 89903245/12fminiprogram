@@ -1,5 +1,5 @@
 <!--pages/client/index/index.wxml-->
-<view class="container client-home" bindtap="closeAllDropdowns">
+<view class="container client-home {{(currentFaultInfo && deviceStatus.err > 0) ? (currentFaultInfo.priority === 1 ? 'severe-fault-bg' : 'minor-fault-bg') : ''}}" bindtap="closeAllDropdowns">
   <!-- 刷新提示 -->
   <view class="refresh-notify {{showRefreshNotify ? 'show' : ''}}">
     <text>下拉以刷新界面</text>
@@ -66,6 +66,55 @@
       </view>
     </view>
   </view> -->
+  <!-- 故障手册弹窗 -->
+  <view wx:if="{{showFaultManualOverlay && currentFaultInfo}}" class="fault-manual-overlay" catchtap="closeFaultManual">
+    <view class="manual-card-popup" catchtap>
+      <view class="card-header">
+        <view class="code-badge">{{currentFaultInfo.code}}</view>
+        <view class="title-area">
+          <text class="fault-title">{{currentFaultInfo.title}}</text>
+          <text class="fault-cause">{{currentFaultInfo.cause}}</text>
+        </view>
+        <view class="close-btn" catchtap="closeFaultManual">×</view>
+      </view>
+
+      <scroll-view scroll-y class="card-body">
+        <!-- 视频展示区 -->
+        <view class="video-section" wx:if="{{currentFaultInfo.videoUrl}}">
+          <view class="label"><view class="dot purple"></view>视频演示：</view>
+          <view class="video-container">
+            <video src="{{currentFaultInfo.videoUrl}}" class="fault-video" controls poster="/images/video-poster.png"></video>
+          </view>
+        </view>
+
+        <view class="info-section" wx:if="{{currentFaultInfo.checks && currentFaultInfo.checks.length}}">
+          <view class="label"><view class="dot blue"></view>检查部位：</view>
+          <view class="solution-list">
+            <view class="solution-item" wx:for="{{currentFaultInfo.checks}}" wx:key="*this">
+              <text class="num">•</text><text class="sol-text">{{item}}</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="info-section" wx:if="{{currentFaultInfo.analysis}}">
+          <view class="label"><view class="dot orange"></view>情况分析：</view>
+          <view class="text">{{currentFaultInfo.analysis}}</view>
+        </view>
+
+        <view class="info-section" wx:if="{{currentFaultInfo.solutions && currentFaultInfo.solutions.length}}">
+          <view class="label"><view class="dot green"></view>解决方法：</view>
+          <view class="solution-list">
+            <view class="solution-item" wx:for="{{currentFaultInfo.solutions}}" wx:key="*this">
+              <text class="num">{{index + 1}}.</text><text class="sol-text">{{item}}</text>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+      <view class="card-footer">
+         <button class="fault-btn fault-btn-primary" bindtap="goToManual">查看完整手册</button>
+      </view>
+    </view>
+  </view>
 
   <!-- 远程遥控界面 -->
   <view class="section remote-control-section" style="transform: scale({{scaleFactor}}); transform-origin: top center; min-height: {{containerHeight}};">
@@ -111,11 +160,11 @@
                 <!-- 1. 连接方式指示器 -->
                 <view class="device-connection-indicator">
                   <block wx:if="{{item.connectionType === 'bluetooth'}}">
-                    <image class="connection-icon bluetooth-icon" src="/images/icons/bluetooth.png" mode="aspectFit"></image>
+                    <image class="connection-icon bluetooth-icon {{ (selectedDeviceIndex === index && deviceStatus.online) ? 'is-connected' : 'is-disconnected' }}" src="/images/icons/bluetooth.png" mode="aspectFit"></image>
                   </block>
-                  <!-- <block wx:else>
-                    <view class="device-status-dot {{item.signalStrength > 0 ? 'online' : 'offline'}}"></view>
-                  </block> -->
+                  <block wx:else>
+                    <image class="connection-icon fourG-icon {{ (selectedDeviceIndex === index && deviceStatus.online) ? 'is-connected' : 'is-disconnected' }}" src="/images/icons/4g.png" mode="aspectFit"></image>
+                  </block>
                 </view>
 
                 <!-- 2. 图片 -->
@@ -209,8 +258,7 @@
         </view>
         <view class="display-item fault-status" >
           <text class="display-label-mini" >故障码</text>
-          <!-- <text class="display-value fault-code {{deviceStatus.err > 0 ? 'error' : 'nomal'}}">{{deviceStatus.err > 0 ? 'E' + deviceStatus.err : '--'}}</text> -->
-          <text class="display-value fault-code {{deviceStatus.err > 0 ? 'error' : 'nomal'}}">--</text>
+          <text class="display-value fault-code {{deviceStatus.err > 0 ? (currentFaultInfo && currentFaultInfo.priority === 1 ? 'error blinking' : 'warning blinking-warning') : 'nomal'}}" bindtap="showFaultManual">{{deviceStatus.err > 0 ? (currentFaultInfo.code || ('E' + deviceStatus.err)) : '--'}}</text>
         </view>
         <!-- <view class="display-item">
           <text class="display-label">设备状态</text>
