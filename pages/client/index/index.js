@@ -582,10 +582,18 @@ Page({
               wx.showToast({ title: '连接成功', icon: 'success' });
             } else {
               wx.showModal({ title: '连接失败', content: '设备离线，请检查设备是否通电', showCancel: false });
+              this.setData({
+                deviceStatus: { ...this.data.offlineDeviceStatus, timerDisplay: '00:00' },
+                deviceOnline: false
+              });
             }
           }).catch(() => {
             wx.hideLoading();
             wx.showModal({ title: '连接失败', content: '系统连接异常，请重试', showCancel: false });
+            this.setData({
+              deviceStatus: { ...this.data.offlineDeviceStatus, timerDisplay: '00:00' },
+              deviceOnline: false
+            });
           });
           this.startIdlePolling();
         }
@@ -619,10 +627,18 @@ Page({
           wx.showToast({ title: `已连接至 ${device.sn || '新设备'}`, icon: 'success' });
         } else {
           wx.showModal({ title: '连接失败', content: '设备离线，请检查设备是否通电', showCancel: false });
+          this.setData({
+            deviceStatus: { ...this.data.offlineDeviceStatus, timerDisplay: '00:00' },
+            deviceOnline: false
+          });
         }
       }).catch(() => {
         wx.hideLoading();
         wx.showModal({ title: '连接失败', content: '系统连接异常，请重试', showCancel: false });
+        this.setData({
+          deviceStatus: { ...this.data.offlineDeviceStatus, timerDisplay: '00:00' },
+          deviceOnline: false
+        });
       });
       this.startIdlePolling();
     }
@@ -652,7 +668,9 @@ Page({
       connectedDevice: null,
       serviceId: '',
       characteristicId: '',
-      'deviceStatus.online': false
+      'deviceStatus.online': false,
+      deviceStatus: { ...this.data.offlineDeviceStatus, timerDisplay: '00:00' },
+      deviceOnline: false
     });
 
     // 同步清除全局状态
@@ -669,8 +687,8 @@ Page({
 
     const deviceLabel = device.name || device.sn || '该设备';
     const confirmContent = device.connectionType === 'bluetooth'
-      ? `确定要移除蓝牙设备【${deviceLabel}】吗？\n\n此操作将删除服务器上的绑定记录，移除后该设备将无法使用智能遥控功能，需重新激活才能恢复。`
-      : `确定要解绑4G设备【${deviceLabel}】吗？\n\n此操作将从服务器移除绑定关系，解绑后该设备将无法使用智能遥控功能，需重新激活才能恢复。`;
+      ? `确定要移除蓝牙设备【${deviceLabel}】吗？\n\n移除后该设备将无法使用智能遥控功能，需重新绑定才能恢复。`
+      : `确定要解绑4G设备【${deviceLabel}】吗？\n\n解绑后该设备将无法使用智能遥控功能，需重新绑定才能恢复。`;
 
     wx.showModal({
       title: '确认移除设备',
@@ -727,8 +745,9 @@ Page({
 
             this.setData({
               deviceStatus: {
-                ...this.data.offlineDeviceStatus,
-              }
+                ...this.data.offlineDeviceStatus, timerDisplay: '00:00'
+              },
+              deviceOnline: false
             })
           } else {
             // 4G设备，尝试调用解绑接口
@@ -1051,7 +1070,7 @@ Page({
           // 一旦接口返回设备离线，立即用新对象更新为离线、数据为空，保证界面刷新
           if (res.msg === '获取属性失败:设备不在线') {
             this.setData({
-              deviceStatus: { ...this.data.offlineDeviceStatus },
+              deviceStatus: { ...this.data.offlineDeviceStatus, timerDisplay: '00:00' },
               deviceOnline: false
             });
           }
@@ -1061,6 +1080,11 @@ Page({
             if (res.msg === '获取属性失败:设备不在线') {
               wx.showModal({ title: '连接中断', content: '设备已离线，请检查设备是否通电', showCancel: false });
             }
+            
+            this.setData({
+              deviceStatus: { ...this.data.offlineDeviceStatus, timerDisplay: '00:00' },
+              deviceOnline: false
+            });
 
             this.stopAllPolling();
             // 只有设备在线时才显示下拉刷新提示
@@ -1079,6 +1103,10 @@ Page({
       return false; // 新增：返回失败标志
     } catch (error) {
       console.error('加载设备状态失败:', error);
+      this.setData({
+        deviceStatus: { ...this.data.offlineDeviceStatus, timerDisplay: '00:00' },
+        deviceOnline: false
+      });
       return false; // 新增：返回失败标志
     } finally {
       this._isLoadingStatus = false;
@@ -1913,6 +1941,12 @@ Page({
       wx.hideLoading();
       wx.closeBLEConnection({ deviceId });
 
+      this.setData({
+        deviceStatus: { ...this.data.offlineDeviceStatus, timerDisplay: '00:00' },
+        deviceOnline: false,
+        isBluetoothConnected: false
+      });
+
       wx.showModal({
         title: '连接超时',
         content: '未检测到蓝牙信号，请检查：\n1. 设备是否已通电\n2. 设备是否在信号范围内\n3. 设备蓝牙功能是否正常',
@@ -1999,6 +2033,12 @@ Page({
         clearTimeout(connectionTimeout); // 清除超时计时器
         console.error('蓝牙连接失败', err);
         wx.hideLoading();
+
+        this.setData({
+          deviceStatus: { ...this.data.offlineDeviceStatus, timerDisplay: '00:00' },
+          deviceOnline: false,
+          isBluetoothConnected: false
+        });
 
         // 根据错误码给出具体提示
         let errorTitle = '连接失败';
@@ -2513,7 +2553,9 @@ Page({
         this.setData({
           isBluetoothConnected: false,
           connectedDevice: null,
-          'deviceStatus.online': false
+          'deviceStatus.online': false,
+          deviceStatus: { ...this.data.offlineDeviceStatus, timerDisplay: '00:00' },
+          deviceOnline: false
         });
       }
     })

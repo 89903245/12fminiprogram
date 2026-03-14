@@ -205,21 +205,6 @@ Page({
     }
   },
 
-  async testLogin() {
-    const userInfo = {
-      userName: 'testUser',
-      userPhone: '123456789',
-      openid: 'Ifaeg^&*dfaw',
-    }
-    wx.setStorageSync("userInfo", userInfo);
-    wx.setStorageSync('hasUserInfo', true)
-    wx.setStorageSync('token', 'test_token')
-    wx.setStorageSync('clientid', 'test_clientid')
-    // 测试登录成功后跳转到角色选择页
-    wx.redirectTo({
-      url: '/pages/login/role/role'
-    })
-  },
   toggleAgreement() {
     this.setData({
       agreed: !this.data.agreed
