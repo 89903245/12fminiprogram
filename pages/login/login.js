@@ -1,4 +1,5 @@
 const { getResolvedIssues } = require("../../utils/api");
+const config = require("../../config.js");
 
 // pages/login/login.js
 const app = getApp();
@@ -137,12 +138,12 @@ Page({
 
       // 3. 发送登录请求
       const loginPayload = {
-        clientId: '2aeeae6eada0ddca866d775707cc5b11',
-        grantType: 'xcx',
+        clientId: config.clientId,
+        grantType: config.grantType,
         xcxCode: loginRes.code,
         phoneCode: phoneCode,
-        appid: 'wx670fe4909b8ed966',
-        tenantId: "842761",
+        appid: config.appid,
+        tenantId: config.tenantId,
         latitude: locationRes.latitude,
         longitude: locationRes.longitude,
         speed: locationRes.speed,
@@ -156,9 +157,9 @@ Page({
       if (res.code === 200) {
         console.log("登录成功res", res);
         wx.setStorageSync('token', 'Bearer ' + res.data.access_token);
-        wx.setStorageSync('clientid', '2aeeae6eada0ddca866d775707cc5b11');
+        wx.setStorageSync('clientid', config.clientId);
         app.globalData.token = 'Bearer ' + res.data.access_token;
-        app.globalData.clientid = '2aeeae6eada0ddca866d775707cc5b11';
+        app.globalData.clientid = config.clientId;
 
         // 4. 获取用户信息并跳转
         this.getUser(res.data.firstLogin);
