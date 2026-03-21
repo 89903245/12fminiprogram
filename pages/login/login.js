@@ -95,9 +95,38 @@ Page({
           this.setData({ locationRes });
         } catch (err) {
           console.error('获取位置失败', err);
-          wx.showToast({ title: '请授权地理位置以完成登录', icon: 'none' });
           this.setData({ loading: false });
           wx.hideLoading();
+          
+          wx.showModal({
+            title: '授权提示',
+            content: '登录需要获取您的地理位置权限，请点击“去授权”手动开启',
+            confirmText: '去授权',
+            success: (res) => {
+              if (res.confirm) {
+                wx.openSetting({
+                  success: (settingRes) => {
+                    if (settingRes.authSetting['scope.userLocation']) {
+                      wx.showToast({
+                        title: '授权成功，请重新点击登录',
+                        icon: 'none'
+                      });
+                    } else {
+                      wx.showToast({
+                        title: '授权未开启',
+                        icon: 'none'
+                      });
+                    }
+                  }
+                });
+              } else {
+                wx.showToast({
+                  title: '您取消了授权',
+                  icon: 'none'
+                });
+              }
+            }
+          });
           return;
         }
       }
