@@ -151,35 +151,27 @@ Page({
       },
       fail: (err) => {
         console.error('[蓝牙激活] 蓝牙初始化失败', err);
-        let errorMsg = '请开启手机蓝牙';
-
-        if (err.errCode === 10001) {
-          errorMsg = '手机蓝牙未开启，请在设置中打开蓝牙';
-        } else if (err.errCode === 10002) {
-          errorMsg = '没有找到指定设备';
-        } else if (err.errCode === 10003) {
-          errorMsg = '连接失败';
-        } else if (err.errCode === 10004) {
-          errorMsg = '没有找到指定服务';
-        } else if (err.errCode === 10005) {
-          errorMsg = '没有找到指定特征值';
-        } else if (err.errCode === 10006) {
-          errorMsg = '当前连接已断开';
-        } else if (err.errCode === 10007) {
-          errorMsg = '当前特征值不支持此操作';
-        } else if (err.errCode === 10008) {
-          errorMsg = '其余所有系统上报的异常';
-        } else if (err.errCode === 10009) {
-          errorMsg = 'Android 系统特有，系统版本低于 4.3 不支持BLE';
-        }
-
-        wx.showModal({
-          title: '蓝牙初始化失败',
-          content: errorMsg,
-          showCancel: false,
-          confirmText: '知道了'
-        });
         this.setData({ isSearchingBluetooth: false });
+        wx.showModal({
+          title: '授权提示',
+          content: '扫描设备需要您的蓝牙权限，请点击“去授权”手动开启或检查手机蓝牙是否打开',
+          confirmText: '去授权',
+          success: (res) => {
+            if (res.confirm) {
+              wx.openSetting({
+                success: (settingRes) => {
+                  if (settingRes.authSetting['scope.bluetooth']) {
+                    wx.showToast({ title: '授权成功，请重试', icon: 'none' });
+                  } else {
+                    wx.showToast({ title: '授权未开启', icon: 'none' });
+                  }
+                }
+              });
+            } else {
+              wx.showToast({ title: '您取消了授权', icon: 'none' });
+            }
+          }
+        });
       }
     });
   },
@@ -401,18 +393,25 @@ Page({
         console.error('[蓝牙激活] 蓝牙初始化失败', err);
         wx.hideLoading();
 
-        let errorMsg = '蓝牙初始化失败';
-        if (err.errCode === 10001) {
-          errorMsg = '手机蓝牙未开启，请在设置中打开蓝牙后重试';
-        } else if (err.errCode === 10009) {
-          errorMsg = '当前手机系统版本过低，不支持蓝牙功能（需要Android 4.3以上）';
-        }
-
         wx.showModal({
-          title: '无法连接',
-          content: errorMsg,
-          showCancel: false,
-          confirmText: '知道了'
+          title: '授权提示',
+          content: '连接设备需要您的蓝牙权限，请点击“去授权”手动开启或检查手机蓝牙是否打开',
+          confirmText: '去授权',
+          success: (res) => {
+            if (res.confirm) {
+              wx.openSetting({
+                success: (settingRes) => {
+                  if (settingRes.authSetting['scope.bluetooth']) {
+                    wx.showToast({ title: '授权成功，请重试', icon: 'none' });
+                  } else {
+                    wx.showToast({ title: '授权未开启', icon: 'none' });
+                  }
+                }
+              });
+            } else {
+              wx.showToast({ title: '您取消了授权', icon: 'none' });
+            }
+          }
         });
       }
     });

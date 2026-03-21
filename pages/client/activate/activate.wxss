@@ -285,10 +285,11 @@ page {
   font-size: 32rpx;
   font-weight: 600;
   height: 88rpx;
-  line-height: 88rpx;
+  line-height: 84rpx;
   border-radius: 44rpx;
-  box-shadow: 0 8rpx 20rpx rgba(25, 118, 210, 0.3);
-  border: none;
+  box-shadow: 0 8rpx 24rpx rgba(25, 118, 210, 0.5);
+  border: 2rpx solid #1565C0;
+  box-sizing: border-box;
 }
 
 .btn-submit::after {
@@ -305,6 +306,7 @@ page {
   background: #BDBDBD;
   box-shadow: none;
   color: #FFFFFF;
+  border-color: #BDBDBD;
   opacity: 1;
 }
 
@@ -320,24 +322,13 @@ page {
   display: inline;
 }
 
-.btn-add4g {
-  background: #FFFFFF;
+.link-add4g {
   color: #1976D2;
-  font-size: 32rpx;
-  font-weight: 600;
-  height: 88rpx;
-  line-height: 88rpx;
-  border-radius: 44rpx;
-  border: 2rpx solid #1976D2;
-  margin-top: 30rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.05);
-}
-
-.btn-add4g::after {
-  border: none;
+  font-size: 28rpx;
+  text-decoration: underline;
+  text-align: center;
+  margin-top: 50rpx;
+  display: block;
 }
 
 
