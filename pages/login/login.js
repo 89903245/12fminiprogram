@@ -45,15 +45,15 @@ Page({
     // })
   },
 
-  getLocationPromise() {
-    return new Promise((resolve, reject) => {
-      wx.getLocation({
-        type: 'gcj02',
-        success: resolve,
-        fail: reject
-      })
-    });
-  },
+  // getLocationPromise() {
+  //   return new Promise((resolve, reject) => {
+  //     wx.getLocation({
+  //       type: 'gcj02',
+  //       success: resolve,
+  //       fail: reject
+  //     })
+  //   });
+  // },
 
   loginPromise() {
     return new Promise((resolve, reject) => {
@@ -88,49 +88,49 @@ Page({
 
     try {
       // 1. 确保有地理位置
-      let locationRes = this.data.locationRes;
-      if (!locationRes) {
-        try {
-          // 如果 onShow 没采集到，这里再次触发授权弹窗
-          locationRes = await this.getLocationPromise();
-          this.setData({ locationRes });
-        } catch (err) {
-          console.error('获取位置失败', err);
-          this.setData({ loading: false });
-          wx.hideLoading();
+      // let locationRes = this.data.locationRes;
+      // if (!locationRes) {
+      //   try {
+      //     // 如果 onShow 没采集到，这里再次触发授权弹窗
+      //     locationRes = await this.getLocationPromise();
+      //     this.setData({ locationRes });
+      //   } catch (err) {
+      //     console.error('获取位置失败', err);
+      //     this.setData({ loading: false });
+      //     wx.hideLoading();
           
-          wx.showModal({
-            title: '授权提示',
-            content: '登录需要获取您的地理位置权限，请点击“去授权”手动开启',
-            confirmText: '去授权',
-            success: (res) => {
-              if (res.confirm) {
-                wx.openSetting({
-                  success: (settingRes) => {
-                    if (settingRes.authSetting['scope.userLocation']) {
-                      wx.showToast({
-                        title: '授权成功，请重新点击登录',
-                        icon: 'none'
-                      });
-                    } else {
-                      wx.showToast({
-                        title: '授权未开启',
-                        icon: 'none'
-                      });
-                    }
-                  }
-                });
-              } else {
-                wx.showToast({
-                  title: '您取消了授权',
-                  icon: 'none'
-                });
-              }
-            }
-          });
-          return;
-        }
-      }
+      //     wx.showModal({
+      //       title: '授权提示',
+      //       content: '登录需要获取您的地理位置权限，请点击“去授权”手动开启',
+      //       confirmText: '去授权',
+      //       success: (res) => {
+      //         if (res.confirm) {
+      //           wx.openSetting({
+      //             success: (settingRes) => {
+      //               if (settingRes.authSetting['scope.userLocation']) {
+      //                 wx.showToast({
+      //                   title: '授权成功，请重新点击登录',
+      //                   icon: 'none'
+      //                 });
+      //               } else {
+      //                 wx.showToast({
+      //                   title: '授权未开启',
+      //                   icon: 'none'
+      //                 });
+      //               }
+      //             }
+      //           });
+      //         } else {
+      //           wx.showToast({
+      //             title: '您取消了授权',
+      //             icon: 'none'
+      //           });
+      //         }
+      //       }
+      //     });
+      //     return;
+      //   }
+      // }
 
       // 2. 获取 wx.login code
       const loginRes = await this.loginPromise();
@@ -144,11 +144,11 @@ Page({
         phoneCode: phoneCode,
         appid: config.appid,
         tenantId: config.tenantId,
-        latitude: locationRes.latitude,
-        longitude: locationRes.longitude,
-        speed: locationRes.speed,
-        accuracy: locationRes.accuracy,
-        altitude: locationRes.altitude
+        // latitude: locationRes.latitude,
+        // longitude: locationRes.longitude,
+        // speed: locationRes.speed,
+        // accuracy: locationRes.accuracy,
+        // altitude: locationRes.altitude
       };
 
       const res = await app.apiRequest('/auth/login', 'POST', loginPayload);
