@@ -1,4 +1,5 @@
 const { getResolvedIssues } = require("../../utils/api");
+const config = require("../../config.js");
 
 // pages/login/login.js
 const app = getApp();
@@ -9,6 +10,9 @@ Page({
     showAgreementModal: false,
     modalTitle: '',
     modalContent: '',
+
+    //位置返回信息
+    locationRes: '',
     loading: false
   },
 
@@ -16,9 +20,40 @@ Page({
     console.log('登录页面加载');
   },
 
-  onShow() {
+  async onShow() {
+    try {
+      const res = await this.getLocationPromise();
+      console.log('提前获取位置成功', res);
+      this.setData({
+        locationRes: res
+      });
+    } catch (err) {
+      console.warn('提前获取位置被拒绝或失败', err);
+    }
+    // wx.getLocation({
+    //   type:'gcj02',
+    //   success(res){
+    //     console.log('获取地址成功')
+    //   },
+    //   fail(err){
+    //     console.log('获取地址失败')
+    //     wx.showToast({
+    //       title:'请打开地址授权',
+    //       icon:'error'
+    //     })
+    //   }
+    // })
   },
 
+  getLocationPromise() {
+    return new Promise((resolve, reject) => {
+      wx.getLocation({
+        type: 'gcj02',
+        success: resolve,
+        fail: reject
+      })
+    });
+  },
 
   loginPromise() {
     return new Promise((resolve, reject) => {
@@ -52,18 +87,68 @@ Page({
     wx.showLoading({ title: '登录中' });
 
     try {
-      // 1. 获取 wx.login code
+      // 1. 确保有地理位置
+      let locationRes = this.data.locationRes;
+      if (!locationRes) {
+        try {
+          // 如果 onShow 没采集到，这里再次触发授权弹窗
+          locationRes = await this.getLocationPromise();
+          this.setData({ locationRes });
+        } catch (err) {
+          console.error('获取位置失败', err);
+          this.setData({ loading: false });
+          wx.hideLoading();
+          
+          wx.showModal({
+            title: '授权提示',
+            content: '登录需要获取您的地理位置权限，请点击“去授权”手动开启',
+            confirmText: '去授权',
+            success: (res) => {
+              if (res.confirm) {
+                wx.openSetting({
+                  success: (settingRes) => {
+                    if (settingRes.authSetting['scope.userLocation']) {
+                      wx.showToast({
+                        title: '授权成功，请重新点击登录',
+                        icon: 'none'
+                      });
+                    } else {
+                      wx.showToast({
+                        title: '授权未开启',
+                        icon: 'none'
+                      });
+                    }
+                  }
+                });
+              } else {
+                wx.showToast({
+                  title: '您取消了授权',
+                  icon: 'none'
+                });
+              }
+            }
+          });
+          return;
+        }
+      }
+
+      // 2. 获取 wx.login code
       const loginRes = await this.loginPromise();
       console.log('登陆code获取成功', loginRes.code);
 
-      // 2. 发送登录请求
+      // 3. 发送登录请求
       const loginPayload = {
-        clientId: '2aeeae6eada0ddca866d775707cc5b11',
-        grantType: 'xcx',
+        clientId: config.clientId,
+        grantType: config.grantType,
         xcxCode: loginRes.code,
         phoneCode: phoneCode,
-        appid: 'wxfa75c0badb59fece',
-        tenantId: "447210"
+        appid: config.appid,
+        tenantId: config.tenantId,
+        latitude: locationRes.latitude,
+        longitude: locationRes.longitude,
+        speed: locationRes.speed,
+        accuracy: locationRes.accuracy,
+        altitude: locationRes.altitude
       };
 
       const res = await app.apiRequest('/auth/login', 'POST', loginPayload);
@@ -72,11 +157,11 @@ Page({
       if (res.code === 200) {
         console.log("登录成功res", res);
         wx.setStorageSync('token', 'Bearer ' + res.data.access_token);
-        wx.setStorageSync('clientid', '2aeeae6eada0ddca866d775707cc5b11');
+        wx.setStorageSync('clientid', config.clientId);
         app.globalData.token = 'Bearer ' + res.data.access_token;
-        app.globalData.clientid = '2aeeae6eada0ddca866d775707cc5b11';
+        app.globalData.clientid = config.clientId;
 
-        // 3. 获取用户信息并跳转
+        // 4. 获取用户信息并跳转
         this.getUser(res.data.firstLogin);
       } else {
         wx.showToast({
@@ -164,7 +249,7 @@ Page({
     this.setData({
       showAgreementModal: true,
       modalTitle: '用户协议',
-      modalContent: `欢迎使用 东风卡品汇智能遥控 小程序！
+      modalContent: `欢迎使用 颐尔福车载设备售后服务 小程序！
 
 一、服务内容
 本小程序为用户提供驻车空调设备的远程控制、状态监控、售后报修及操作指南浏览等服务。
@@ -190,7 +275,9 @@ Page({
     this.setData({
       showAgreementModal: true,
       modalTitle: '隐私保护指引',
-      modalContent: `东风卡品汇智能遥控 小程序隐私保护指引
+      modalContent: `颐尔福车载设备售后服务 小程序隐私保护指引
+
+本指引是颐尔福车载设备售后服务小程序开发者 河南颐尔福新能源科技有限公司（以下简称“开发者”）为处理你的个人信息而制定。
 
 1. 开发者处理的信息
 根据法律规定，开发者仅处理实现小程序功能所必要的信息。

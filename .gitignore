@@ -12,3 +12,9 @@ $RECYCLE.BIN/
 
 # Node.js
 node_modules/
+
+# Config
+config.js
+config.12f.js
+config.kjx.js
+config.kph.js

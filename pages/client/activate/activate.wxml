@@ -57,13 +57,12 @@
         </block>
         <block wx:else>{{isSubmitting ? '提交中...' : '确认激活'}}</block>
       </button>
-      <button 
-        class="btn-add4g" 
-        hover-class="btn-hover"
+      <view 
+        class="link-add4g" 
         bindtap="onAdd4GModule"
       >
-        加装4G模块
-      </button>
+        机器不带有4g,后期手动加装
+      </view>
       <view class="agreement-tips">
         <text wx:if="{{connectionType === 'bluetooth'}}">激活前将验证您的地理位置</text>
       </view>

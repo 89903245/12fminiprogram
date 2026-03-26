@@ -1773,21 +1773,28 @@ Page({
       },
       fail: (err) => {
         console.error('蓝牙初始化失败', err);
-
-        let errorMsg = '请开启手机蓝牙';
-        if (err.errCode === 10001) {
-          errorMsg = '手机蓝牙未开启，请在设置中打开蓝牙';
-        } else if (err.errCode === 10009) {
-          errorMsg = '当前手机系统版本过低，不支持蓝牙功能';
-        }
+        this.setData({ isSearchingBluetooth: false, showBluetoothModal: false });
 
         wx.showModal({
-          title: '蓝牙初始化失败',
-          content: errorMsg,
-          showCancel: false,
-          confirmText: '知道了'
+          title: '授权提示',
+          content: '扫描设备需要您的蓝牙权限，请点击“去授权”手动开启或检查手机蓝牙是否打开',
+          confirmText: '去授权',
+          success: (res) => {
+            if (res.confirm) {
+              wx.openSetting({
+                success: (settingRes) => {
+                  if (settingRes.authSetting['scope.bluetooth']) {
+                    wx.showToast({ title: '授权成功，请重试', icon: 'none' });
+                  } else {
+                    wx.showToast({ title: '授权未开启', icon: 'none' });
+                  }
+                }
+              });
+            } else {
+              wx.showToast({ title: '您取消了授权', icon: 'none' });
+            }
+          }
         });
-        this.setData({ isSearchingBluetooth: false, showBluetoothModal: false });
       }
     });
   },
@@ -1982,18 +1989,25 @@ Page({
         console.error('蓝牙初始化失败', err);
         wx.hideLoading();
 
-        let errorMsg = '蓝牙初始化失败';
-        if (err.errCode === 10001) {
-          errorMsg = '手机蓝牙未开启，请在设置中打开蓝牙后重试';
-        } else if (err.errCode === 10009) {
-          errorMsg = '当前手机系统版本过低，不支持蓝牙功能（需要Android 4.3以上）';
-        }
-
         wx.showModal({
-          title: '无法连接',
-          content: errorMsg,
-          showCancel: false,
-          confirmText: '知道了'
+          title: '授权提示',
+          content: '连接设备需要您的蓝牙权限，请点击“去授权”手动开启或检查手机蓝牙是否打开',
+          confirmText: '去授权',
+          success: (res) => {
+            if (res.confirm) {
+              wx.openSetting({
+                success: (settingRes) => {
+                  if (settingRes.authSetting['scope.bluetooth']) {
+                    wx.showToast({ title: '授权成功，请重试', icon: 'none' });
+                  } else {
+                    wx.showToast({ title: '授权未开启', icon: 'none' });
+                  }
+                }
+              });
+            } else {
+              wx.showToast({ title: '您取消了授权', icon: 'none' });
+            }
+          }
         });
       }
     });
