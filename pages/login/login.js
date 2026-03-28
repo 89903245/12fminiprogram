@@ -144,6 +144,7 @@ Page({
         phoneCode: phoneCode,
         appid: config.appid,
         tenantId: config.tenantId,
+        brand:config.brand,
         latitude: locationRes.latitude,
         longitude: locationRes.longitude,
         speed: locationRes.speed,
