@@ -1,0 +1,133 @@
+<view class="container">
+  <view class="header-section">
+    <view class="header-bg"></view>
+    <view class="header-content">
+      <view class="header-title">申请成为维修工</view>
+      <view class="header-desc">请填写真实的店铺信息及资质以通过审核</view>
+    </view>
+  </view>
+
+  <view class="form-container">
+    <view class="form-card">
+      <view class="card-title">基本信息</view>
+      <view class="form-group">
+        <view class="form-label">
+          <text>真实姓名</text>
+          <text class="required-mark">*</text>
+        </view>
+        <input class="form-input" type="text" placeholder="请输入您的真实姓名" model:value="{{realName}}" />
+      </view>
+
+      <view class="form-group">
+        <view class="form-label">
+          <text>联系电话</text>
+          <text class="required-mark">*</text>
+        </view>
+        <input class="form-input" type="number" placeholder="请输入您的联系电话" model:value="{{phone}}" maxlength="11" />
+      </view>
+
+      <view class="form-group">
+        <view class="form-label">
+          <text>店面名称</text>
+          <text class="required-mark">*</text>
+        </view>
+        <input class="form-input" type="text" placeholder="请输入您的店面名称" model:value="{{storeName}}" />
+      </view>
+
+      <view class="form-group">
+        <view class="form-label">
+          <text>店面地址</text>
+          <text class="required-mark">*</text>
+        </view>
+        <input class="form-input" type="text" placeholder="请输入详细地址" model:value="{{storeAddress}}" />
+      </view>
+
+      <view class="form-group no-border">
+        <view class="form-label">
+          <text>申请描述</text>
+          <text class="required-mark">*</text>
+        </view>
+        <textarea class="form-textarea" placeholder="请输入申请理由或相关经验" model:value="{{applyReason}}" />
+      </view>
+    </view>
+
+    <view class="form-card">
+      <view class="card-title">资质证明</view>
+
+      <view class="form-group">
+        <view class="form-label">
+          <text>店面照片</text>
+          <text class="required-mark">*</text>
+          <text class="label-desc">请上传门头照或店内环境照</text>
+        </view>
+        <view class="image-upload-area">
+          <view class="uploaded-item" wx:for="{{storeImages}}" wx:key="*this">
+            <image class="uploaded-img" src="{{item}}" mode="aspectFill" bindtap="onPreviewStoreImage" data-url="{{item}}" />
+            <view class="delete-btn" catchtap="onDeleteStoreImage" data-index="{{index}}">
+              <text class="delete-icon">×</text>
+            </view>
+          </view>
+          
+          <view class="upload-btn" bindtap="onChooseStoreImage" wx:if="{{storeImages.length < 5}}">
+            <view class="upload-icon-wrap"><text class="upload-icon">+</text></view>
+            <text class="upload-text">上传照片</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="form-group no-border">
+        <view class="form-label">
+          <text>营业执照</text>
+          <text class="required-mark">*</text>
+          <text class="label-desc">请上传清晰的营业执照照片</text>
+        </view>
+        <view class="image-upload-area">
+          <view class="uploaded-item" wx:for="{{licenseImages}}" wx:key="*this">
+            <image class="uploaded-img" src="{{item}}" mode="aspectFill" bindtap="onPreviewLicenseImage" data-url="{{item}}" />
+            <view class="delete-btn" catchtap="onDeleteLicenseImage" data-index="{{index}}">
+              <text class="delete-icon">×</text>
+            </view>
+          </view>
+          
+          <view class="upload-btn" bindtap="onChooseLicenseImage" wx:if="{{licenseImages.length < 5}}">
+            <view class="upload-icon-wrap"><text class="upload-icon">+</text></view>
+            <text class="upload-text">上传执照</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="form-card">
+      <view class="card-title">绑定经销商 (选填)</view>
+      <view class="search-box">
+        <input class="form-input flex-1" type="number" placeholder="请输入经销商手机号" model:value="{{dealerPhoneSearch}}" />
+        <button class="btn-search" bindtap="onSearchDealer" loading="{{isSearchingDealer}}">查询</button>
+      </view>
+      
+      <view class="dealer-info-card" wx:if="{{selectedDealer}}">
+        <view class="dealer-info-item">
+          <text class="dealer-label">经销商姓名：</text>
+          <text class="dealer-value">{{selectedDealer.nickName || selectedDealer.userName}}</text>
+        </view>
+        <view class="dealer-info-item">
+          <text class="dealer-label">手机号码：</text>
+          <text class="dealer-value">{{selectedDealer.phonenumber}}</text>
+        </view>
+        <view class="dealer-status">
+          <icon type="success" size="14"></icon>
+          <text>已验证</text>
+        </view>
+        <view class="remove-dealer" bindtap="onRemoveDealer"><text>重选</text></view>
+      </view>
+      <view class="search-tip" wx:if="{{!selectedDealer && searchError}}">
+        <text class="error-text">{{searchError}}</text>
+      </view>
+    </view>
+
+    <view class="submit-area">
+      <button class="btn-submit" hover-class="btn-hover" bindtap="submitApply" disabled="{{submitting}}">
+        {{id ? '修改并重新提交' : '提交审核'}}
+      </button>
+    </view>
+  </view>
+</view>

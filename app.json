@@ -19,7 +19,10 @@
     "pages/client/devices/devices",
     "pages/login/dealer/dealer",
     "pages/profile/update/update",
-    "pages/client/add4g/add4g"
+    "pages/client/add4g/add4g",
+    "pages/client/repairWorkerApply/apply/apply",
+    "pages/client/repairWorkerApply/list/list",
+    "pages/client/repairWorkerApply/detail/detail"
   ],
   "window": {
     "backgroundTextStyle": "light",

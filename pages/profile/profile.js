@@ -137,6 +137,12 @@ Page({
     })
   },
 
+  goToWorkerApply() {
+    wx.navigateTo({
+      url: '/pages/client/repairWorkerApply/list/list',
+    })
+  },
+
   goReport() {
     wx.makePhoneCall({
       phoneNumber: '400-888-6988',

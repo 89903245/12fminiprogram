@@ -1,0 +1,92 @@
+<view class="container" wx:if="{{detail}}">
+  <view class="detail-card">
+    <view class="header">
+      <view class="title">状态信息</view>
+    </view>
+    <view class="content">
+      <view class="info-item">
+        <text class="label">申请单号</text>
+        <text class="value">{{detail.applyCode || '--'}}</text>
+      </view>
+      <view class="info-item">
+        <text class="label">申请状态</text>
+        <text class="value status-text {{detail.status == '3' || detail.status == 'back' || detail.status == 'reject' ? 'reject' : detail.status == '2' || detail.status == 'finish' ? 'finish' : 'process'}}">{{detail.statusName || detail.status || '待处理'}}</text>
+      </view>
+      <view class="info-item">
+        <text class="label">申请时间</text>
+        <text class="value">{{detail.createTime || '--'}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="detail-card reject-card" wx:if="{{(detail.status == '3' || detail.status == 'back' || detail.status == 'reject' || detail.statusName == '已退回' || detail.statusName == '退回' || detail.statusName == '已驳回') && detail.rejectReason}}">
+    <view class="header reject-header">
+      <view class="title reject-title">退回原因</view>
+    </view>
+    <view class="content reason-content reject-bg">
+      <text class="reason-text reject-text">{{detail.rejectReason}}</text>
+    </view>
+  </view>
+
+  <view class="detail-card">
+    <view class="header">
+      <view class="title">申请人与店铺信息</view>
+    </view>
+    <view class="content">
+      <view class="info-item">
+        <text class="label">真实姓名</text>
+        <text class="value">{{detail.realName || '--'}}</text>
+      </view>
+      <view class="info-item">
+        <text class="label">联系电话</text>
+        <text class="value">{{detail.phone || '--'}}</text>
+      </view>
+      <view class="info-item">
+        <text class="label">店面名称</text>
+        <text class="value">{{detail.storeName || '--'}}</text>
+      </view>
+      <view class="info-item">
+        <text class="label">店面地址</text>
+        <text class="value">{{detail.storeAddress || '--'}}</text>
+      </view>
+      <view class="info-item" wx:if="{{detail.dealerName}}">
+        <text class="label">绑定经销商</text>
+        <text class="value">{{detail.dealerName}} ({{detail.dealerPhone}})</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="detail-card">
+    <view class="header">
+      <view class="title">资质资料</view>
+    </view>
+    <view class="content">
+      <view class="img-group">
+        <view class="img-title">店面照片</view>
+        <view class="img-list" wx:if="{{storeImages.length > 0}}">
+          <image wx:for="{{storeImages}}" wx:key="*this" src="{{item}}" class="media-img" mode="aspectFill" bindtap="previewStoreImage" data-url="{{item}}" />
+        </view>
+        <view wx:else class="no-images">无照片</view>
+      </view>
+      <view class="img-group">
+        <view class="img-title">营业执照</view>
+        <view class="img-list" wx:if="{{licenseImages.length > 0}}">
+          <image wx:for="{{licenseImages}}" wx:key="*this" src="{{item}}" class="media-img" mode="aspectFill" bindtap="previewLicenseImage" data-url="{{item}}" />
+        </view>
+        <view wx:else class="no-images">无执照</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="detail-card">
+    <view class="header">
+      <view class="title">申请描述</view>
+    </view>
+    <view class="content reason-content">
+      <text class="reason-text">{{detail.applyReason || '无'}}</text>
+    </view>
+  </view>
+</view>
+<view class="loading-state" wx:else>
+  <text>加载中...</text>
+</view>

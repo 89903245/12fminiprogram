@@ -72,6 +72,11 @@
     </view>
 
     <view class="menu-group">
+      <view class="menu-item" hover-class="menu-item-hover" bindtap="goToWorkerApply" wx:if="{{hasUserInfo && userInfo.userRole === '普通用户'}}">
+        <image class="menu-icon" src="/images/icons/note.png"></image>
+        <text class="menu-text">维修工申请</text>
+        <view class="arrow"></view>
+      </view>
       <view class="menu-item" hover-class="menu-item-hover" bindtap="goReport">
         <image class="menu-icon" src="/images/icons/kefu.png"></image>
         <text class="menu-text">联系客服</text>
