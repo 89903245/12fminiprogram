@@ -221,12 +221,14 @@ Page({
       // 1. 上传图片 (这里由于接口只接收单个字符串，通常取第一张)
       let storePhoto = '';
       if (formData.storeImages.length > 0) {
-        storePhoto = await this.uploadFile(formData.storeImages[0]);
+        let res = await this.uploadFile(formData.storeImages[0]);
+        storePhoto = typeof res === 'string' ? res : (res.url || (res.data && res.data.url) || res);
       }
 
       let businessLicense = '';
       if (formData.licenseImages.length > 0) {
-        businessLicense = await this.uploadFile(formData.licenseImages[0]);
+        let res = await this.uploadFile(formData.licenseImages[0]);
+        businessLicense = typeof res === 'string' ? res : (res.url || (res.data && res.data.url) || res);
       }
 
       // 2. 构造提交参数

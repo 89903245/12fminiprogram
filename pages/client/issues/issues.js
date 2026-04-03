@@ -122,13 +122,14 @@ Page({
     try {
       // 1. Upload Images
       const imageUrls = await this.uploadImages(this.data.tempImages);
+      let imageUrlsStr = imageUrls.map(res => typeof res === 'string' ? res : (res.url || (res.data && res.data.url) || res));
 
       // 2. Submit Data
       const submitData = {
         sn: sn,
         contactPhone: phone,
         faultPhenomenon: description,
-        ossImageUrl: imageUrls.join(',')
+        ossImageUrl: imageUrlsStr.join(',')
       };
 
       const res = await issueApi.addFaultReport(submitData);

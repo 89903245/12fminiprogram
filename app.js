@@ -1,4 +1,7 @@
 // app.js
+// 修改此处切换环境 (生产: 'https://api.12f.tech', 测试: 'http://192.168.20.8:8080')
+const BASE_URL = 'http://192.168.20.8:8080';
+
 App({
   globalData: {
     userInfo: '',
@@ -48,6 +51,7 @@ App({
 
   },
 
+
   //通过缓存获取用户信息
   getUser() {
     console.log('检查缓存用户信息')
@@ -78,8 +82,7 @@ App({
   //api通用方法，登陆单独使用request请求，修改测试环境注意
   async apiRequest(api, method = 'GET', data = {}, contentType = 'application/json') {
     return new Promise((resolve, reject) => {
-      const baseURL = "https://api.12f.tech"
-      // const baseURL = 'http://192.168.20.8:8080'
+      const baseURL = BASE_URL;
       wx.request({
         url: baseURL + api,
         method: method,
@@ -130,6 +133,64 @@ App({
         }
       })
     })
+  },
+
+  // api上传文件通用方法
+  async apiUpload(api, filePath, name = 'file', formData = {}) {
+    return new Promise((resolve, reject) => {
+      const baseURL = BASE_URL;
+      wx.uploadFile({
+        url: baseURL + api,
+        filePath: filePath,
+        name: name,
+        formData: formData,
+        header: {
+          'Authorization': wx.getStorageSync("token"),
+          'clientid': wx.getStorageSync("clientid")
+        },
+        success: (res) => {
+          let data = res.data;
+          try {
+            data = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
+          } catch (e) {
+            console.warn("解析上传结果失败", e);
+          }
+
+          if (res.statusCode === 401 || (data && data.code === 401)) {
+            this.handleAuthError();
+            resolve({
+              errMsg: '登录失效',
+              statusCode: 401
+            });
+            return;
+          }
+
+          if (res.statusCode === 200) {
+            console.log("调用api上传成功", baseURL + api);
+            console.log("调用结果", data);
+            resolve(data);
+          } else {
+            resolve({
+              errMsg: '接口调用上传失败',
+              statusCode: res.statusCode
+            });
+          }
+        },
+        fail: (err) => {
+          console.error("api_upload_fail", err);
+          wx.showModal({
+            title: '上传失败',
+            content: '上传文件失败，请检查网络或联系客服',
+            showCancel: false,
+            confirmText: '确定'
+          });
+          reject({
+            errMsg: err.errMsg || '网络请求失败',
+            statusCode: -1
+          });
+        }
+      });
+    });
   },
 
   // 处理登录失效

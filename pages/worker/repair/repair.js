@@ -287,6 +287,7 @@ Page({
     try {
       // 1. 上传图片
       const afterImageRes = await this.uploadImages(this.data.formData.afterImages);
+      let afterImgsUrl = afterImageRes.map(res => typeof res === 'string' ? res : (res.url || (res.data && res.data.url) || res));
 
       // 2. 准备提交数据
       const { location } = this.data;
@@ -296,7 +297,7 @@ Page({
         customerPhone: eventData.driverPhone || this.data.formData.userPhone,
         customerPlate: eventData.licensePlate || this.data.formData.licensePlate,
         beforeRepairPhoto: '',
-        afterRepairPhoto: afterImageRes.join(','),
+        afterRepairPhoto: afterImgsUrl.join(','),
         repairTime: new Date().toISOString(),
         latitude: location ? location.latitude : null,
         longitude: location ? location.longitude : null

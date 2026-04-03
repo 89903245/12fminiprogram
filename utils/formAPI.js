@@ -63,7 +63,10 @@ async function uploadImg(path) {
   }
 
   const res = await uploadFile("/resource/oss/upload", filePath, 'file');
-  return res.url || (res.data && res.data.url) || (res.data && res.data.data && res.data.data.url) || res.data;
+  if (res && (res.code === 0 || res.code === 200) && res.data) {
+    return res.data;
+  }
+  return res.url || (res.data && res.data.url) || res;
 }
 
 // Helper to convert object to FormData payload
