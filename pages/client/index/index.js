@@ -360,7 +360,7 @@ Page({
         modelName: item.modelName || (item.sn ? '驻车空调' + item.sn.slice(-4) : '驻车空调'),
         sn: item.sn,
         imei: item.imei,
-        activationDate: this.formatTime(item.createTime) || '--',
+        activationDate: this.formatTime(item.bindTime) || '--',
         warrantyDate: this.formatTime(item.expireTime) || '--',
         image: item.finishImages && item.finishImages.length > 0 ? item.finishImages[0] : '',
         status: 'active',
