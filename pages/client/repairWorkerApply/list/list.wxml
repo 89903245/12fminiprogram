@@ -4,7 +4,7 @@
       <view class="card" wx:for="{{records}}" wx:key="id" bindtap="goToDetail" data-id="{{item.id}}">
         <view class="card-header">
           <text class="apply-code">单号: {{item.applyCode || '--'}}</text>
-          <text class="status {{item.status == '3' ? 'status-finish' : 'status-process'}}">{{item.statusName || item.status || '待处理'}}</text>
+          <text class="status {{item.status == 'finish' ? 'status-finish' : (item.status == 'back' || item.status == 'reject' ? 'status-reject' : 'status-process')}}">{{item.statusName || item.status || '待处理'}}</text>
         </view>
         <view class="card-body">
           <view class="info-row">
@@ -15,15 +15,15 @@
             <text class="label">申请时间</text>
             <text class="value">{{item.createTime || '--'}}</text>
           </view>
-          <view class="info-row reject-row" wx:if="{{(item.statusName === '已退回' || item.statusName === '退回' || item.statusName === '已驳回' || item.status == '3' || item.status == 'back' || item.status == 'reject') && item.rejectReason}}">
+          <view class="info-row reject-row" wx:if="{{(item.status == 'back' || item.status == 'reject' || item.statusName === '已退回' || item.statusName === '退回') && item.rejectReason}}">
             <text class="label">退回原因</text>
             <text class="value">{{item.rejectReason}}</text>
           </view>
         </view>
         <view class="card-footer">
           <view class="action-btn-group">
-            <button class="action-btn disabled-btn" wx:if="{{item.statusName === '待审核' || item.statusName === '等待审核' || item.status == '1' || item.status == 'waiting'}}" disabled>等待审核</button>
-            <button class="action-btn primary-btn" catchtap="goToEdit" data-item="{{item}}" wx:if="{{item.statusName === '已退回' || item.statusName === '退回' || item.statusName === '已驳回' || item.status == '3' || item.status == 'back' || item.status == 'reject'}}">修改并重新提交</button>
+            <button class="action-btn disabled-btn" wx:if="{{item.status == 'waiting' || item.statusName === '待审核' || item.statusName === '等待审核'}}" disabled>等待审核</button>
+            <button class="action-btn primary-btn" catchtap="goToEdit" data-item="{{item}}" wx:if="{{item.status == 'back' || item.status == 'reject' || item.statusName === '已退回' || item.statusName === '退回'}}">修改并重新提交</button>
           </view>
           <text class="arrow">查看详情</text>
         </view>

@@ -61,8 +61,8 @@
           <text class="label-desc">请上传门头照或店内环境照</text>
         </view>
         <view class="image-upload-area">
-          <view class="uploaded-item" wx:for="{{storeImages}}" wx:key="*this">
-            <image class="uploaded-img" src="{{item}}" mode="aspectFill" bindtap="onPreviewStoreImage" data-url="{{item}}" />
+          <view class="uploaded-item" wx:for="{{storeImages}}" wx:key="url">
+            <image class="uploaded-img" src="{{item.url}}" mode="aspectFill" bindtap="onPreviewStoreImage" data-url="{{item.url}}" />
             <view class="delete-btn" catchtap="onDeleteStoreImage" data-index="{{index}}">
               <text class="delete-icon">×</text>
             </view>
@@ -82,8 +82,8 @@
           <text class="label-desc">请上传清晰的营业执照照片</text>
         </view>
         <view class="image-upload-area">
-          <view class="uploaded-item" wx:for="{{licenseImages}}" wx:key="*this">
-            <image class="uploaded-img" src="{{item}}" mode="aspectFill" bindtap="onPreviewLicenseImage" data-url="{{item}}" />
+          <view class="uploaded-item" wx:for="{{licenseImages}}" wx:key="url">
+            <image class="uploaded-img" src="{{item.url}}" mode="aspectFill" bindtap="onPreviewLicenseImage" data-url="{{item.url}}" />
             <view class="delete-btn" catchtap="onDeleteLicenseImage" data-index="{{index}}">
               <text class="delete-icon">×</text>
             </view>

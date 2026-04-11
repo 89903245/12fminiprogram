@@ -27,10 +27,12 @@ Page({
     if (options.edit === 'true') {
       const data = wx.getStorageSync('editApplyData');
       if (data) {
-        // 回显存储的 fileIds
-        const sFileIds = data.storeFileIds ? data.storeFileIds.split(',').filter(Boolean) : [];
-        const lFileIds = data.licenseFileIds ? data.licenseFileIds.split(',').filter(Boolean) : [];
-        
+        // 如果后端没有通过 JsonIgnore 屏蔽这几个字段，我们可以拿到原始 ID
+        const sIds = data.storeFileIds ? data.storeFileIds.split(',').filter(Boolean) : [];
+        const lIds = data.licenseFileIds ? data.licenseFileIds.split(',').filter(Boolean) : [];
+        const sUrls = data.storeFileUrls || [];
+        const lUrls = data.licenseFileUrls || [];
+
         this.setData({
           id: data.id,
           realName: data.realName || '',
@@ -38,20 +40,15 @@ Page({
           storeName: data.storeName || '',
           storeAddress: data.storeAddress || '',
           applyReason: data.applyReason || '',
-          storeFileIds: sFileIds,
-          licenseFileIds: lFileIds,
-          // 详情接口若返回 storeFileIds/licenseFileIds，需要调用后端 fileId 查询接口换取 URL 展示图片
-          // 这里给出TODO注释并清空或者做临时旧字段兜底（若接口有旧字段可用）
-          storeImages: data.storePhoto ? data.storePhoto.split(',').filter(Boolean) : [],
-          licenseImages: data.businessLicense ? data.businessLicense.split(',').filter(Boolean) : [],
+          // 将图片转为对象数组，保存 URL 与对应的 ossId
+          storeImages: sUrls.map((url, i) => ({ url, ossId: sIds[i] || null, isLocal: false })),
+          licenseImages: lUrls.map((url, i) => ({ url, ossId: lIds[i] || null, isLocal: false })),
           // 经销商预填
           dealerPhoneSearch: data.dealerPhone || '',
           selectedDealer: data.dealerId ? { userId: data.dealerId, nickName: data.dealerName, phonenumber: data.dealerPhone } : null
         });
         wx.removeStorageSync('editApplyData');
         wx.setNavigationBarTitle({ title: '修改申请并重新提交' });
-
-        // TODO: 如果只返回了 fileIds，则调用接口根据 fileId 换取 URL 并赋值给 storeImages / licenseImages
       }
     }
   },
@@ -76,8 +73,12 @@ Page({
       sourceType: ['album', 'camera'],
       success: (res) => {
         const currentImages = this.data[type];
-        const newImages = [...currentImages, ...res.tempFilePaths];
-        this.setData({ [type]: newImages });
+        const newImages = res.tempFilePaths.map(path => ({
+          url: path,
+          ossId: null,
+          isLocal: true
+        }));
+        this.setData({ [type]: [...currentImages, ...newImages] });
       }
     });
   },
@@ -93,7 +94,10 @@ Page({
     this.setData({ storeImages: images });
   },
   onPreviewStoreImage(e) {
-    wx.previewImage({ current: e.currentTarget.dataset.url, urls: this.data.storeImages });
+    wx.previewImage({ 
+      current: e.currentTarget.dataset.url, 
+      urls: this.data.storeImages.map(img => img.url) 
+    });
   },
 
   onChooseLicenseImage() {
@@ -107,7 +111,10 @@ Page({
     this.setData({ licenseImages: images });
   },
   onPreviewLicenseImage(e) {
-    wx.previewImage({ current: e.currentTarget.dataset.url, urls: this.data.licenseImages });
+    wx.previewImage({ 
+      current: e.currentTarget.dataset.url, 
+      urls: this.data.licenseImages.map(img => img.url) 
+    });
   },
 
   // ======== 经销商搜索相关 ========
@@ -165,25 +172,32 @@ Page({
     this.setData({ submitting: true });
     wx.showLoading({ title: '图片上传中...', mask: true });
 
-    // 提交前逐张上传图片，获取 fileId
-    const uploadImages = async (paths) => {
-      const fileIds = [];
-      for (const path of paths) {
-        // 已是网络地址（编辑回显），跳过上传
-        if (typeof path === 'string' && path.startsWith('http')) {
-          fileIds.push(path);
-          continue;
+    // 提交前上传本地图片，汇总所有 ossId
+    const getFinalFileIds = async (images) => {
+      const ids = [];
+      for (const img of images) {
+        if (img.isLocal) {
+          // 本地临时文件，调用接口上传
+          const ossId = await this.uploadFile(img.url);
+          ids.push(ossId);
+        } else {
+          // 远程回显图片，直接使用之前保存的 ossId
+          if (img.ossId) {
+            ids.push(img.ossId);
+          } else {
+            // 如果后端屏蔽了 ID 且前端没拿到，这里会丢失。
+            // 正常情况下，若不修改旧图，应能从 VO 或重新上传获得 ID。
+            console.warn('图片缺失 ossId:', img.url);
+          }
         }
-        const fileId = await this.uploadFile(path); // 失败时自动抛出，进入 catch
-        fileIds.push(fileId);
       }
-      return fileIds;
+      return ids.join(',');
     };
 
     let storeFileIds, licenseFileIds;
     try {
-      storeFileIds = await uploadImages(storeImages);
-      licenseFileIds = await uploadImages(licenseImages);
+      storeFileIds = await getFinalFileIds(storeImages);
+      licenseFileIds = await getFinalFileIds(licenseImages);
     } catch (err) {
       console.error('图片上传失败:', err);
       wx.hideLoading();
@@ -201,8 +215,8 @@ Page({
         storeName,
         storeAddress,
         applyReason,
-        storeFileIds: storeFileIds.join(','),
-        licenseFileIds: licenseFileIds.join(',')
+        storeFileIds: storeFileIds,
+        licenseFileIds: licenseFileIds
       };
       
       if (selectedDealer) {

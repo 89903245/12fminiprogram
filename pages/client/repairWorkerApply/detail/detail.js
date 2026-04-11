@@ -27,8 +27,8 @@ Page({
       if (res && (res.code === 0 || res.code === 200)) {
         this.setData({ 
           detail: result,
-          storeImages: result.storePhoto ? result.storePhoto.split(',').filter(Boolean) : [],
-          licenseImages: result.businessLicense ? result.businessLicense.split(',').filter(Boolean) : []
+          storeImages: result.storeFileUrls || [],
+          licenseImages: result.licenseFileUrls || []
         });
       } else {
         wx.showToast({ title: res.msg || '加载失败', icon: 'none' });
