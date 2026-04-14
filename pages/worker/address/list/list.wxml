@@ -1,0 +1,38 @@
+<view class="container">
+  <view class="address-list" wx:if="{{addressList.length > 0}}">
+    <view class="address-item {{item.isDefault === '1' ? 'default-item' : ''}}" wx:for="{{addressList}}" wx:key="addressId">
+      <view class="item-header">
+        <view class="tag-row">
+          <text class="tag" wx:if="{{item.addressTag}}">{{item.addressTag}}</text>
+          <text class="default-badge" wx:if="{{item.isDefault === '1'}}">默认</text>
+        </view>
+        <view class="action-btn-group">
+          <view class="action-btn edit" bindtap="onEdit" data-id="{{item.addressId}}">编辑</view>
+          <view class="action-divider"></view>
+          <view class="action-btn delete" bindtap="onDelete" data-id="{{item.addressId}}">删除</view>
+        </view>
+      </view>
+      <view class="address-content">
+        <view class="address-main">{{item.fullAddress}}</view>
+        <view class="address-detail">{{item.detail}}</view>
+      </view>
+      <view class="item-footer" wx:if="{{item.longitude}}">
+        <view class="coord" bindtap="onViewOnMap" data-item="{{item}}">
+          <image class="icon" src="/images/icons/position.png"></image>
+          <text>经纬度: {{item.longitude}}, {{item.latitude}}</text>
+        </view>
+        <view class="view-map" bindtap="onViewOnMap" data-item="{{item}}">查看地图</view>
+      </view>
+    </view>
+  </view>
+  
+  <view class="empty-state" wx:else>
+    <image class="empty-icon" src="/images/icons/position.png"></image>
+    <text>暂无门店地址记录</text>
+    <text class="empty-sub">点击下方按钮添加您的服务网点</text>
+  </view>
+
+  <view class="bottom-bar">
+    <button class="add-btn" bindtap="onAdd">新增门店地址</button>
+  </view>
+</view>

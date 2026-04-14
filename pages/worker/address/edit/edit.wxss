@@ -1,0 +1,138 @@
+.container {
+  padding: 30rpx;
+  background-color: #f7f8fa;
+  min-height: 100vh;
+  padding-bottom: 150rpx;
+}
+
+.location-card {
+  background: linear-gradient(135deg, #2d8cf0, #5cadff);
+  border-radius: 20rpx;
+  padding: 40rpx;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #ffffff;
+  margin-bottom: 40rpx;
+  box-shadow: 0 10rpx 30rpx rgba(45, 140, 240, 0.2);
+}
+
+.location-title {
+  font-size: 32rpx;
+  font-weight: bold;
+  display: block;
+  margin-bottom: 15rpx;
+}
+
+.location-desc {
+  font-size: 24rpx;
+  opacity: 0.8;
+}
+
+.location-desc.active {
+  opacity: 1;
+  font-family: monospace;
+  font-size: 28rpx;
+}
+
+.map-icon {
+  width: 80rpx;
+  height: 80rpx;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  padding: 15rpx;
+}
+
+.form-section {
+  margin-bottom: 40rpx;
+}
+
+.section-title {
+  font-size: 28rpx;
+  color: #999;
+  margin-left: 10rpx;
+  margin-bottom: 20rpx;
+}
+
+.form-group {
+  background: #ffffff;
+  border-radius: 20rpx;
+  padding: 0 30rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.05);
+}
+
+.form-item {
+  display: flex;
+  align-items: center;
+  padding: 35rpx 0;
+  border-bottom: 1rpx solid #f5f5f5;
+  min-height: 100rpx;
+}
+
+.form-item.no-border {
+  border-bottom: none;
+}
+
+.label {
+  font-size: 28rpx;
+  color: #333;
+  width: 180rpx;
+  flex-shrink: 0;
+}
+
+.picker-box, .input-field, .detail-textarea {
+  flex: 1;
+  font-size: 28rpx;
+}
+
+.picker-content.placeholder, .placeholder {
+  color: #ccc;
+}
+
+.detail-textarea {
+  min-height: 120rpx;
+  width: 100%;
+  padding: 10rpx 0;
+}
+
+.arrow {
+  width: 12rpx;
+  height: 12rpx;
+  border-top: 4rpx solid #ccc;
+  border-right: 4rpx solid #ccc;
+  transform: rotate(45deg);
+}
+
+.info-tip {
+  padding: 20rpx;
+  color: #999;
+  font-size: 24rpx;
+  display: flex;
+  align-items: flex-start;
+}
+
+.button-area {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 30rpx;
+  background: #ffffff;
+  box-shadow: 0 -4rpx 20rpx rgba(0, 0, 0, 0.05);
+}
+
+.submit-btn {
+  background: linear-gradient(90deg, #2d8cf0, #5cadff);
+  color: #ffffff;
+  border-radius: 50rpx;
+  height: 90rpx;
+  line-height: 90rpx;
+  font-size: 32rpx;
+  font-weight: bold;
+  box-shadow: 0 8rpx 20rpx rgba(45, 140, 240, 0.3);
+}
+
+.submit-btn:active {
+  transform: scale(0.98);
+  opacity: 0.9;
+}

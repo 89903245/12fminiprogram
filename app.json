@@ -22,7 +22,9 @@
     "pages/client/add4g/add4g",
     "pages/client/repairWorkerApply/apply/apply",
     "pages/client/repairWorkerApply/list/list",
-    "pages/client/repairWorkerApply/detail/detail"
+    "pages/client/repairWorkerApply/detail/detail",
+    "pages/worker/address/list/list",
+    "pages/worker/address/edit/edit"
   ],
   "window": {
     "backgroundTextStyle": "light",
@@ -58,7 +60,8 @@
     ]
   },
   "requiredPrivateInfos": [
-    "getLocation"
+    "getLocation",
+    "chooseLocation"
   ],
   "sitemapLocation": "sitemap.json",
   "lazyCodeLoading": "requiredComponents"

@@ -99,6 +99,12 @@ Page({
     // })
   },
 
+  goAddressList() {
+    wx.navigateTo({
+      url: '/pages/worker/address/list/list',
+    })
+  },
+
   goWorker() {
     wx.navigateTo({
       url: '/pages/worker/worker',

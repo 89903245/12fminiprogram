@@ -187,7 +187,8 @@ Page({
         const userInfo = {
           userName: '用户' + user.userName,
           userRole: roles,
-          userPhone: user.userName
+          userPhone: user.userName,
+          userId: user.userId
         };
 
         let userRoleNames = roles.map(i => i.roleName);

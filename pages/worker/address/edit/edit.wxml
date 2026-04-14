@@ -1,0 +1,73 @@
+<view class="container">
+  <form bindsubmit="onSubmit">
+    <!-- 地图选点卡片 -->
+    <view class="location-card" bindtap="onChooseLocation">
+      <view class="location-info">
+        <text class="location-title">网点地理坐标</text>
+        <view class="location-desc {{formData.latitude ? 'active' : ''}}">
+          {{formData.latitude ? (formData.longitude + ', ' + formData.latitude) : '请点击选择经纬度坐标（用于附近搜索）'}}
+        </view>
+      </view>
+      <image class="map-icon" src="/images/icons/position.png"></image>
+    </view>
+
+    <view class="form-section">
+      <view class="section-title">网点详情</view>
+      
+      <view class="form-group">
+        <view class="form-item">
+          <text class="label">所在地区</text>
+          <picker mode="region" value="{{region}}" bindchange="onRegionChange" class="picker-box">
+            <view class="picker-content {{region[0] ? '' : 'placeholder'}}">
+              {{region[0] ? (region[0] + ' ' + region[1] + ' ' + region[2]) : '请选择省/市/区'}}
+            </view>
+          </picker>
+          <view class="arrow"></view>
+        </view>
+
+        <view class="form-item no-border">
+          <text class="label">详细地址</text>
+          <textarea 
+            class="detail-textarea" 
+            name="detail" 
+            value="{{formData.detail}}" 
+            placeholder="请输入详细门牌号、路名、楼层等" 
+            maxlength="200"
+            auto-height
+          ></textarea>
+        </view>
+      </view>
+    </view>
+
+    <view class="form-section">
+      <view class="section-title">其他信息</view>
+      
+      <view class="form-group">
+        <view class="form-item">
+          <text class="label">网点标签</text>
+          <input 
+            class="input-field" 
+            name="addressTag" 
+            value="{{formData.addressTag}}" 
+            placeholder="如：旗舰店、城东维修站" 
+            maxlength="10"
+          />
+        </view>
+
+        <view class="form-item no-border">
+          <text class="label">设为默认门店</text>
+          <switch checked="{{formData.isDefault === '1'}}" bindchange="onDefaultChange" color="#2d8cf0" />
+        </view>
+      </view>
+    </view>
+
+    <view class="info-tip">
+      <image class="icon" src="/images/icons/note.png" mode="widthFix" style="width: 24rpx; margin-right: 10rpx;"></image>
+      <text>提示：经纬度坐标是实现“附近维修工”功能的核心，请准确选择。</text>
+    </view>
+
+    <view class="button-area">
+      <button class="submit-btn" form-type="submit">完成保存</button>
+    </view>
+  </form>
+</view>
