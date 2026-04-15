@@ -144,22 +144,33 @@ Page({
     this.UserInfoStorageCheck();
 
     // 尝试从全局同步蓝牙连接状态（如刚从激活页面返回时）
-    if (app.globalData.isBluetoothConnected && app.globalData.bleDeviceId) {
-      console.log('[Home] 发现全局蓝牙已连接，同步状态');
-      this.setData({
-        isBluetoothConnected: true,
-        connectedDevice: { deviceId: app.globalData.bleDeviceId },
-        serviceId: app.globalData.bleServiceId,
-        characteristicId: app.globalData.bleWriteCharId,
-        'deviceStatus.online': true,
-        'deviceStatus.signalStrength': 31
-      }, () => {
-        this.startBluetoothDataListener();
-        // 刚同步过来，主动查一次状态
-        setTimeout(() => {
-          this.getDeviceStatusByBluetooth();
-        }, 500);
-      });
+    // 仅在当前页面尚未处于蓝牙连接态、且全局有已连接蓝牙设备时才同步
+    if (app.globalData.isBluetoothConnected && app.globalData.bleDeviceId && !this.data.isBluetoothConnected) {
+      const bleId = app.globalData.bleDeviceId;
+      // 验证该蓝牙设备是否仍存在于设备列表中（可能已被删除）
+      const existsInList = this.data.deviceList.some(d => d.deviceId === bleId);
+      if (existsInList) {
+        console.log('[Home] 发现全局蓝牙已连接，同步状态');
+        this.setData({
+          isBluetoothConnected: true,
+          connectedDevice: { deviceId: bleId },
+          serviceId: app.globalData.bleServiceId,
+          characteristicId: app.globalData.bleWriteCharId,
+          'deviceStatus.online': true,
+          'deviceStatus.signalStrength': 31
+        }, () => {
+          this.startBluetoothDataListener();
+          setTimeout(() => {
+            this.getDeviceStatusByBluetooth();
+          }, 500);
+        });
+      } else {
+        console.log('[Home] 全局蓝牙设备已不在列表中，清除全局蓝牙状态');
+        app.globalData.isBluetoothConnected = false;
+        app.globalData.bleDeviceId = '';
+        app.globalData.bleServiceId = '';
+        app.globalData.bleWriteCharId = '';
+      }
     }
 
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
@@ -310,15 +321,23 @@ Page({
         // 加载设备状态
         await this.loadDeviceStatus();
       } else {
-        // 设备列表为空，清空所有遥控器状态
+        // 设备列表为空，彻底清空所有遥控器状态
+        this.stopAllPolling();
+        if (this.timerInstance) {
+          this.timerInstance.stop();
+          this.timerInstance = null;
+        }
         this.setData({
           deviceList: [],
           selectedDeviceIndex: -1,
           selectedDevice: null,
-          deviceStatus: {
-            ...this.data.offlineDeviceStatus,
-            timerDisplay: '00:00'
-          }
+          deviceStatus: { ...this.data.offlineDeviceStatus, timerDisplay: '00:00' },
+          deviceOnline: false,
+          showFaultAlert: false,
+          currentFaultInfo: null,
+          showFaultManualOverlay: false,
+          showRefreshNotify: false,
+          isQuickSearch: false
         });
         wx.removeStorageSync('selectedDeviceImei');
       }
@@ -698,6 +717,18 @@ Page({
       confirmColor: '#e74c3c',
       success: async (res) => {
         if (res.confirm) {
+          // 无论设备类型，先停止轮询和定时器，清除故障弹窗
+          this.stopAllPolling();
+          if (this.timerInstance) {
+            this.timerInstance.stop();
+            this.timerInstance = null;
+          }
+          this.setData({
+            showFaultAlert: false,
+            currentFaultInfo: null,
+            showFaultManualOverlay: false
+          });
+
           if (device.connectionType === 'bluetooth') {
             // 1. 尝试关闭蓝牙连接
             wx.closeBLEConnection({
@@ -717,7 +748,6 @@ Page({
                 bluetoothDevice: ''
               });
 
-              // 同步清除全局状态
               app.globalData.isBluetoothConnected = false;
               app.globalData.bleDeviceId = '';
               app.globalData.bleServiceId = '';
@@ -740,48 +770,36 @@ Page({
             savedBTDevices = savedBTDevices.filter(d => d.deviceId !== device.deviceId);
             wx.setStorageSync('savedBTDevices', savedBTDevices);
 
-            // 4. 从列表中移除
-            this.removeDeviceFromList(index);
             wx.showToast({ title: '已移除蓝牙设备', icon: 'none' });
-
-            this.setData({
-              deviceStatus: {
-                ...this.data.offlineDeviceStatus, timerDisplay: '00:00'
-              },
-              deviceOnline: false
-            })
           } else {
             // 4G设备，尝试调用解绑接口
             try {
               const res = await deviceApi.unbind4GDevice(device.sn)
               if (!this.handleApiResult(res)) return;
               if (res && res.code == 200) {
-                this.removeDeviceFromList(index);
                 wx.showToast({ title: '解绑成功', icon: 'success' });
               } else {
-                wx.showModal({
-                  title: '解绑失败',
-                  content: res.msg || '无法从服务器解绑，是否仅在本地移除？',
-                  success: (confirmRes) => {
-                    if (confirmRes.confirm) {
-                      this.removeDeviceFromList(index);
-                    }
-                  }
+                const confirmRes = await new Promise(resolve => {
+                  wx.showModal({
+                    title: '解绑失败',
+                    content: res.msg || '无法从服务器解绑，是否仅在本地移除？',
+                    success: resolve
+                  });
                 });
+                if (!confirmRes.confirm) return;
               }
             } catch (error) {
               console.error('解绑失败', error);
-              this.removeDeviceFromList(index);
             }
           }
-          // 解绑后重新加载用户数据
+          // 统一：删除完成后重新加载用户数据（loadUserData 会处理列表为空时的状态重置）
           await this.loadUserData();
         }
       }
     });
   },
 
-  // 移除设备
+  // 移除设备（仅操作本地列表和选中状态，不触发网络请求）
   removeDeviceFromList(index) {
     let deviceList = this.data.deviceList;
     if (!deviceList || deviceList.length <= index) return;
@@ -789,49 +807,40 @@ Page({
     const removedDevice = deviceList[index];
     deviceList.splice(index, 1);
 
-    // 如果删除的设备是蓝牙设备，执行必要的清理
     if (removedDevice && removedDevice.connectionType === 'bluetooth') {
       console.log('移除蓝牙设备:', removedDevice.name);
     }
 
-    // 如果移除的是当前选中的设备，重置选中状态
     let selectedDeviceIndex = this.data.selectedDeviceIndex;
     let selectedDevice = this.data.selectedDevice;
-
 
     if (selectedDeviceIndex === index) {
       if (deviceList.length > 0) {
         selectedDeviceIndex = 0;
         selectedDevice = deviceList[0];
-        wx.setStorageSync('selectedDeviceImei', selectedDevice.imei);
+        wx.setStorageSync('selectedDeviceImei', selectedDevice.sn || selectedDevice.imei);
       } else {
         selectedDeviceIndex = -1;
         selectedDevice = null;
         wx.removeStorageSync('selectedDeviceImei');
       }
     } else if (selectedDeviceIndex > index) {
-      selectedDeviceIndex--; // 前面的被删了，索引减1
+      selectedDeviceIndex--;
     }
 
-    this.setData({
-      deviceList,
-      selectedDeviceIndex,
-      selectedDevice
-    });
+    const updateData = { deviceList, selectedDeviceIndex, selectedDevice };
 
-    // 如果列表为空，加载状态
     if (deviceList.length === 0) {
-      this.setData({
-        deviceStatus: {
-          ps: 0, temp: 250, fs: 1, fm: 5, fl: 0, light: 0, lock: 0,
-          sxbf: 0, zybf: 0, fu: 0, timer: 0, bv: 0, it: 0, ot: 0, err: 0,
-          online: false, signalStrength: 0, clock: false
-        }
-      });
-    } else if (selectedDeviceIndex !== -1) {
-      // 重新加载设备列表
-      this.loadUserData();
+      updateData.deviceStatus = { ...this.data.offlineDeviceStatus, timerDisplay: '00:00' };
+      updateData.deviceOnline = false;
+      updateData.showFaultAlert = false;
+      updateData.currentFaultInfo = null;
+      updateData.showFaultManualOverlay = false;
+      updateData.showRefreshNotify = false;
+      updateData.isQuickSearch = false;
     }
+
+    this.setData(updateData);
   },
 
   //定时
@@ -2671,18 +2680,74 @@ Page({
     }
   },
 
-  onLogout() {
+  /**
+   * 统一重置所有设备相关状态（用于删除设备、设备列表清空、登出等场景）
+   */
+  resetDeviceState() {
+    this.stopAllPolling();
+
+    if (this.timerInstance) {
+      this.timerInstance.stop();
+      this.timerInstance = null;
+    }
+
+    let wxTimerList = this.data.wxTimerList;
+    delete wxTimerList['timerBtn'];
+
+    if (this._cmdDebounceTimers) {
+      Object.keys(this._cmdDebounceTimers).forEach(key => {
+        clearTimeout(this._cmdDebounceTimers[key]);
+      });
+      this._cmdDebounceTimers = {};
+    }
+
+    this._cmdQueue = [];
+    this._isProcessingQueue = false;
+    this._propLocks = {};
+    this._statusFailCount = 0;
+
     this.setData({
       deviceList: [],
       selectedDeviceIndex: -1,
       selectedDevice: null,
-      deviceStatus: {
-        ps: 0, temp: 250, fs: 1, fm: 5, fl: 0, light: 0, lock: 0,
-        sxbf: 0, zybf: 0, fu: 0, timer: 0, bv: 0, it: 0, ot: 0, err: 0,
-        online: false, signalStrength: 0, clock: false,
-        timerDisplay: '00:00'
-      }
+      deviceStatus: { ...this.data.offlineDeviceStatus, timerDisplay: '00:00' },
+      deviceOnline: false,
+      isBluetoothConnected: false,
+      connectedDevice: null,
+      serviceId: '',
+      characteristicId: '',
+      showFaultAlert: false,
+      currentFaultInfo: null,
+      showFaultManualOverlay: false,
+      showRefreshNotify: false,
+      errMsg: '',
+      wxTimerList,
+      showTimerModal: false,
+      showBluetoothModal: false,
+      showDropdown: false,
+      showDeviceModal: false,
+      showAddDeviceDropdown: false,
+      showModeDropdown: false,
+      showSwingDropdown: false,
+      showFunctionDropdown: false,
+      isQuickSearch: false
     });
+
+    app.globalData.isBluetoothConnected = false;
+    app.globalData.bleDeviceId = '';
+    app.globalData.bleServiceId = '';
+    app.globalData.bleWriteCharId = '';
+  },
+
+  onLogout() {
+    this.stopBluetoothDataListener();
+    if (this.data.connectedDevice) {
+      wx.closeBLEConnection({
+        deviceId: this.data.connectedDevice.deviceId,
+        fail: () => {}
+      });
+    }
+    this.resetDeviceState();
   },
 
   // 统一处理 API 返回结果，校验登录态
