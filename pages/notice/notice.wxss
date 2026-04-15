@@ -1,0 +1,93 @@
+/* pages/notice/notice.wxss */
+
+.notice-container {
+  width: 100%;
+  height: 100vh;
+  background: #f7f8fa;
+  position: relative;
+}
+
+/* ===== 骨架屏 ===== */
+.skeleton-wrap {
+  padding: 40rpx 32rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.skeleton-bar {
+  height: 28rpx;
+  border-radius: 14rpx;
+  background: linear-gradient(90deg, #e8e8e8 25%, #f5f5f5 50%, #e8e8e8 75%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton-bar.long   { width: 90%; }
+.skeleton-bar.medium { width: 65%; }
+.skeleton-bar.short  { width: 40%; }
+
+@keyframes shimmer {
+  0%   { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+/* ===== 加载失败 ===== */
+.error-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 120rpx 60rpx;
+  gap: 24rpx;
+}
+
+.error-icon {
+  width: 120rpx;
+  height: 120rpx;
+  opacity: 0.5;
+}
+
+.error-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #333;
+}
+
+.error-desc {
+  font-size: 26rpx;
+  color: #999;
+  text-align: center;
+}
+
+.error-actions {
+  display: flex;
+  flex-direction: row;
+  gap: 24rpx;
+  margin-top: 16rpx;
+}
+
+.btn-retry,
+.btn-copy {
+  font-size: 28rpx;
+  padding: 16rpx 48rpx;
+  border-radius: 48rpx;
+  border: none;
+  line-height: 1.5;
+}
+
+.btn-retry {
+  background: #1677ff;
+  color: #fff;
+}
+
+.btn-copy {
+  background: #f0f0f0;
+  color: #555;
+}
+
+/* WebView 撑满全屏 */
+web-view {
+  width: 100%;
+  height: 100vh;
+}

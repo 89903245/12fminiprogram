@@ -24,7 +24,8 @@
     "pages/client/repairWorkerApply/list/list",
     "pages/client/repairWorkerApply/detail/detail",
     "pages/worker/address/list/list",
-    "pages/worker/address/edit/edit"
+    "pages/worker/address/edit/edit",
+    "pages/notice/notice"
   ],
   "window": {
     "backgroundTextStyle": "light",

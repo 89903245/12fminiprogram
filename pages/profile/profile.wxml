@@ -82,6 +82,13 @@
         <text class="menu-text">维修工申请</text>
         <view class="arrow"></view>
       </view>
+      <!-- 系统通知入口 -->
+      <view class="menu-item" hover-class="menu-item-hover" bindtap="goNotice">
+        <image class="menu-icon" src="/images/icons/kefu.png"></image>
+        <text class="menu-text">系统通知</text>
+        <view class="notice-badge" wx:if="{{hasUnreadNotice}}"></view>
+        <view class="arrow"></view>
+      </view>
       <view class="menu-item" hover-class="menu-item-hover" bindtap="goReport">
         <image class="menu-icon" src="/images/icons/kefu.png"></image>
         <text class="menu-text">联系客服</text>

@@ -1,19 +1,36 @@
 const app = getApp();
 const formAPI = require("../../utils/formAPI.js");
 const FormData = require("../../utils/formdata.js");
+const noticeApi = require("../../utils/noticeApi.js");
 
 Page({
   data: {
     hasUserInfo: false,
-    userInfo: ''
+    userInfo: '',
+    hasUnreadNotice: false  // 是否有未读通知
   },
   onShow() {
     this.checkLoginStatus();
+    this.checkUnreadNotice();
     if (typeof this.getTabBar === 'function' &&
       this.getTabBar()) {
       this.getTabBar().setData({
         selected: 2
       })
+    }
+  },
+
+  // 检查是否有未读通知（仅对比本地缓存，不发网络请求）
+  async checkUnreadNotice() {
+    try {
+      const notice = await noticeApi.fetchLatestNoticeInfo();
+      if (notice && notice.id !== noticeApi.getLastReadId()) {
+        this.setData({ hasUnreadNotice: true });
+      } else {
+        this.setData({ hasUnreadNotice: false });
+      }
+    } catch (e) {
+      // 静默处理
     }
   },
 
@@ -147,6 +164,35 @@ Page({
     wx.navigateTo({
       url: '/pages/client/repairWorkerApply/list/list',
     })
+  },
+
+  // 跳转到最新通知页
+  async goNotice() {
+    try {
+      const notice = await noticeApi.fetchLatestNoticeInfo();
+      if (!notice) {
+        wx.showToast({ title: '暂无通知', icon: 'none' });
+        return;
+      }
+
+      noticeApi.markAsRead(notice.id);
+      this.setData({ hasUnreadNotice: false });
+
+      if (notice.url) {
+        wx.navigateTo({
+          url: `/pages/notice/notice?url=${encodeURIComponent(notice.url)}&title=${encodeURIComponent(notice.title || '通知详情')}`
+        });
+      } else {
+        wx.showModal({
+          title: notice.title || '系统通知',
+          content: notice.summary || '暂无详细内容',
+          confirmText: '知道了',
+          showCancel: false
+        });
+      }
+    } catch (e) {
+      wx.showToast({ title: '获取通知失败', icon: 'none' });
+    }
   },
 
   goReport() {

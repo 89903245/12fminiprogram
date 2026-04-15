@@ -1,5 +1,6 @@
 const { getResolvedIssues } = require("../../utils/api");
 const config = require("../../config.js");
+const noticeApi = require("../../utils/noticeApi.js");
 
 // pages/login/login.js
 const app = getApp();
@@ -84,6 +85,16 @@ Page({
     }
 
     this.setData({ loading: true });
+    wx.showLoading({ title: '检查状态中' });
+
+    // 登录前，检查是否有停机维护公告 (普通公告不在此阻挠)
+    const notice = await noticeApi.checkAndShowNotice({ delay: 0, onlyDowntime: true });
+    if (notice && notice.level === 'downtime') {
+      wx.hideLoading();
+      this.setData({ loading: false });
+      return; // 遇到停机公告，阻止继续登录
+    }
+
     wx.showLoading({ title: '登录中' });
 
     try {

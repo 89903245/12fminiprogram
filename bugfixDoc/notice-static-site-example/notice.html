@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>系统通知</title>
+  <style>
+    /* ===== Reset & Base ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+      background: #f5f7fa;
+      color: #333;
+      line-height: 1.7;
+      padding: 0 0 60px;
+    }
+
+    /* ===== Header Banner ===== */
+    .notice-header {
+      background: linear-gradient(135deg, #1677ff 0%, #4096ff 100%);
+      padding: 48px 24px 36px;
+      color: #fff;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .notice-header::before {
+      content: '';
+      position: absolute;
+      right: -40px; top: -40px;
+      width: 240px; height: 240px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 50%;
+    }
+
+    .notice-header::after {
+      content: '';
+      position: absolute;
+      right: 40px; bottom: -60px;
+      width: 160px; height: 160px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 50%;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.35);
+      color: #fff;
+      font-size: 12px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-bottom: 14px;
+      letter-spacing: 0.5px;
+    }
+
+    .notice-title {
+      font-size: 26px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .notice-meta {
+      font-size: 13px;
+      color: rgba(255,255,255,0.75);
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ===== Content Card ===== */
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      margin: 20px 16px 0;
+      padding: 24px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1677ff;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title::before {
+      content: '';
+      display: inline-block;
+      width: 4px; height: 18px;
+      background: #1677ff;
+      border-radius: 2px;
+    }
+
+    /* 更新列表 */
+    .update-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .update-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 14px;
+      color: #444;
+    }
+
+    .update-list li .tag {
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-top: 2px;
+    }
+
+    .tag.new     { background: #e6f4ff; color: #1677ff; }
+    .tag.fix     { background: #fff7e6; color: #fa8c16; }
+    .tag.opt     { background: #f6ffed; color: #52c41a; }
+
+    /* 提示框 */
+    .tip-box {
+      background: #fffbe6;
+      border: 1px solid #ffe58f;
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 13px;
+      color: #7d6000;
+      margin-top: 20px;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .tip-box .tip-icon { font-size: 16px; flex-shrink: 0; }
+
+    /* ===== 底部 ===== */
+    .footer {
+      text-align: center;
+      padding: 36px 24px 0;
+      font-size: 12px;
+      color: #aaa;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部 Banner -->
+  <div class="notice-header">
+    <div class="badge">📢 系统公告</div>
+    <h1 class="notice-title">软件更新通知 v2.1.0</h1>
+    <p class="notice-meta">发布时间：2026-04-15 &nbsp;|&nbsp; 颐尔福智慧生态</p>
+  </div>
+
+  <!-- 更新详情 -->
+  <div class="card">
+    <p class="card-title">本次更新内容</p>
+    <ul class="update-list">
+      <li>
+        <span class="tag new">新增</span>
+        <span>通知系统上线，支持推送更新公告与系统消息</span>
+      </li>
+      <li>
+        <span class="tag new">新增</span>
+        <span>维修工地址管理功能，支持多门店地址配置</span>
+      </li>
+      <li>
+        <span class="tag fix">修复</span>
+        <span>修复蓝牙连接在部分安卓机型上断连的问题</span>
+      </li>
+      <li>
+        <span class="tag fix">修复</span>
+        <span>修复报修申请图片上传偶发失败的问题</span>
+      </li>
+      <li>
+        <span class="tag opt">优化</span>
+        <span>提升设备列表加载速度，减少首屏等待时间</span>
+      </li>
+      <li>
+        <span class="tag opt">优化</span>
+        <span>登录流程体验优化，减少不必要的授权弹窗</span>
+      </li>
+    </ul>
+
+    <div class="tip-box">
+      <span class="tip-icon">💡</span>
+      <span>小程序将在您下次启动时自动更新至最新版本，无需手动操作。如遇问题请联系客服：400-888-6988</span>
+    </div>
+  </div>
+
+  <!-- 注意事项 -->
+  <div class="card">
+    <p class="card-title">注意事项</p>
+    <ul class="update-list">
+      <li>
+        <span class="tag fix">注意</span>
+        <span>更新后如遇登录状态失效，请重新登录即可恢复正常使用</span>
+      </li>
+      <li>
+        <span class="tag fix">注意</span>
+        <span>蓝牙功能需要在手机设置中开启位置权限方可正常使用</span>
+      </li>
+    </ul>
+  </div>
+
+  <div class="footer">
+    © 2026 颐尔福智慧生态 · 技术支持
+  </div>
+
+</body>
+</html>

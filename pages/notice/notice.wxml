@@ -1,0 +1,34 @@
+<!-- pages/notice/notice.wxml -->
+<view class="notice-container">
+
+  <!-- 加载骨架屏 -->
+  <view class="skeleton-wrap" wx:if="{{isLoading}}">
+    <view class="skeleton-bar long"></view>
+    <view class="skeleton-bar medium"></view>
+    <view class="skeleton-bar short"></view>
+    <view class="skeleton-bar long"></view>
+    <view class="skeleton-bar medium"></view>
+    <view class="skeleton-bar long"></view>
+    <view class="skeleton-bar short"></view>
+  </view>
+
+  <!-- 加载失败状态 -->
+  <view class="error-wrap" wx:elif="{{loadError}}">
+    <image class="error-icon" src="/images/icons/warning.png" mode="aspectFit" />
+    <text class="error-title">页面加载失败</text>
+    <text class="error-desc">网络异常或内容暂不可用</text>
+    <view class="error-actions">
+      <button class="btn-retry" bindtap="handleRetry">重新加载</button>
+      <button class="btn-copy" bindtap="handleOpenInBrowser">复制链接</button>
+    </view>
+  </view>
+
+  <!-- WebView 通知正文 -->
+  <web-view
+    wx:if="{{url && !loadError}}"
+    src="{{url}}"
+    bindload="onWebViewLoad"
+    binderror="onWebViewError"
+  />
+
+</view>

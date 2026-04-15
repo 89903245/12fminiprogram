@@ -2,6 +2,9 @@
 // 修改此处切换环境 (生产: 'https://api.12f.tech', 测试: 'http://192.168.20.8:8080')
 const BASE_URL = 'http://192.168.20.8:8080';
 
+// 通知系统
+const noticeApi = require('./utils/noticeApi');
+
 App({
   globalData: {
     userInfo: '',
@@ -19,9 +22,22 @@ App({
     // 获取系统信息
     this.getSystemInfo();
 
-    this.getUser()
+    this.getUser();
 
-    this.getUpdate()
+    this.getUpdate();
+
+    // 检查系统通知（延迟3s，等待页面渲染完成再弹窗）
+    setTimeout(() => {
+      noticeApi.checkAndShowNotice();
+    }, 3000);
+  },
+
+  /**
+   * 手动触发通知检查（可在「我的」页面放一个入口调用）
+   * 用法：getApp().checkNotice()
+   */
+  checkNotice() {
+    noticeApi.checkAndShowNotice({ force: false });
   },
 
   getUpdate() {
