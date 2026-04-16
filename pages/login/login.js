@@ -169,9 +169,20 @@ Page({
       if (res.code === 200) {
         console.log("登录成功res", res);
         wx.setStorageSync('token', 'Bearer ' + res.data.access_token);
+        if (res.data.refresh_token) {
+          wx.setStorageSync('refreshToken', res.data.refresh_token);
+        }
+        // 兼容后端可能返回的有效期字段，用于本地展示/调度
+        const expireIn = res.data.expire_in || res.data.expires_in || (res.data.token && (res.data.token.expire_in || res.data.token.expires_in));
+        if (typeof expireIn === 'number' && expireIn > 0) {
+          wx.setStorageSync('tokenExpireIn', expireIn);
+          wx.setStorageSync('tokenExpireAt', Date.now() + expireIn * 1000);
+        }
         wx.setStorageSync('clientid', config.clientId);
         app.globalData.token = 'Bearer ' + res.data.access_token;
         app.globalData.clientid = config.clientId;
+        // 安排到期前无感续期
+        if (app && app.scheduleTokenRefresh) app.scheduleTokenRefresh();
 
         // 4. 获取用户信息并跳转
         this.getUser(res.data.firstLogin);
