@@ -285,7 +285,7 @@ Page({
               ? result.data.btActiveList
               : [];
       const bluetoothDevicesList = this.formatBluetoothDevices(btRaw);
-      console.log('[设备列表] 蓝牙设备列表:', bluetoothDevicesList);
+      // console.log('[设备列表] 蓝牙设备列表:', bluetoothDevicesList);
       console.log('[设备列表] 接口完整返回结构:', JSON.stringify(result));
 
       // 3. 合并列表1 (4G设备在前，蓝牙设备在后)

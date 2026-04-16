@@ -1,6 +1,7 @@
 const { getResolvedIssues } = require("../../utils/api");
 const config = require("../../config.js");
 const noticeApi = require("../../utils/noticeApi.js");
+const { getSafeLocation } = require("../../utils/location.js");
 
 // pages/login/login.js
 const app = getApp();
@@ -47,13 +48,7 @@ Page({
   },
 
   getLocationPromise() {
-    return new Promise((resolve, reject) => {
-      wx.getLocation({
-        type: 'gcj02',
-        success: resolve,
-        fail: reject
-      })
-    });
+    return getSafeLocation({ type: 'gcj02' });
   },
 
   loginPromise() {

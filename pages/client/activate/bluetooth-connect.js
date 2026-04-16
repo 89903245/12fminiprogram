@@ -2,6 +2,7 @@
 const app = getApp();
 const deviceApi = require('../../../utils/deviceApi.js');
 const repairApi = require('../../../utils/repairApi.js');
+const { getSafeLocation } = require('../../../utils/location.js');
 
 Page({
   data: {
@@ -853,13 +854,12 @@ Page({
 
     try {
       // 获取定位
-      const location = await new Promise((resolve, reject) => {
-        wx.getLocation({
-          type: 'gcj02',
-          success: resolve,
-          fail: () => reject(new Error('请授权位置信息以便记录激活地点'))
-        });
-      });
+      let location;
+      try {
+        location = await getSafeLocation({ type: 'gcj02' });
+      } catch (e) {
+        throw new Error('请授权位置信息以便记录激活地点');
+      }
 
       // 1. 检查绑定记录
       console.log('[蓝牙激活] 正在检查绑定记录, SN:', this.data.activationSn);

@@ -1,6 +1,7 @@
 // pages/worker/activate/activate.js
 const app = getApp();
 const formAPI = require("../../../utils/formAPI");
+const { getSafeLocation } = require("../../../utils/location.js");
 
 Page({
   data: {
@@ -50,9 +51,8 @@ Page({
 
   // 获取位置信息
   getCurrentLocation() {
-    wx.getLocation({
-      type: 'gcj02',
-      success: (res) => {
+    getSafeLocation({ type: 'gcj02' })
+      .then((res) => {
         console.log('定位成功:', res);
         this.setData({
           location: {
@@ -61,15 +61,14 @@ Page({
             timestamp: new Date().toISOString() // 记录定位时间
           }
         });
-      },
-      fail: (err) => {
+      })
+      .catch((err) => {
         console.error('定位失败:', err);
         wx.showToast({
           title: '请授权位置信息以便记录安装地点',
           icon: 'none'
         });
-      }
-    });
+      });
   },
 
   // 输入处理
