@@ -1,16 +1,5 @@
 <view class="container">
   <form bindsubmit="onSubmit">
-    <!-- 地图选点卡片 -->
-    <view class="location-card" bindtap="onChooseLocation">
-      <view class="location-info">
-        <text class="location-title">网点地理坐标</text>
-        <view class="location-desc {{formData.latitude ? 'active' : ''}}">
-          {{formData.latitude ? (formData.longitude + ', ' + formData.latitude) : '请点击选择经纬度坐标（用于附近搜索）'}}
-        </view>
-      </view>
-      <image class="map-icon" src="/images/icons/position.png"></image>
-    </view>
-
     <view class="form-section">
       <view class="section-title">网点详情</view>
       
@@ -24,39 +13,143 @@
           </picker>
           <view class="arrow"></view>
         </view>
+        <view class="form-error-row" wx:if="{{validationErrors.region}}">
+          <text class="field-error">{{validationErrors.region}}</text>
+        </view>
 
-        <view class="form-item no-border">
-          <text class="label">详细地址</text>
-          <textarea 
-            class="detail-textarea" 
-            name="detail" 
-            value="{{formData.detail}}" 
-            placeholder="请输入详细门牌号、路名、楼层等" 
-            maxlength="200"
-            auto-height
-          ></textarea>
+        <view class="form-item no-border form-item--stack">
+          <view class="row-head">
+            <text class="row-title">详细地址</text>
+            <view class="action-pill" bindtap="onChooseLocation">
+              <image class="action-icon" src="/images/icons/position.png"></image>
+              <text>地图获取</text>
+            </view>
+          </view>
+
+          <view class="textarea-wrap">
+            <textarea 
+              class="detail-textarea detail-textarea--card" 
+              value="{{formData.detail}}" 
+              placeholder="请输入详细门牌号、路名、楼层等" 
+              maxlength="200"
+              auto-height
+              bindinput="onInput"
+              data-field="detail"
+            ></textarea>
+          </view>
+
+          <view class="error-block" wx:if="{{validationErrors.location}}">
+            <text class="field-error">{{validationErrors.location}}</text>
+          </view>
+          <view class="error-block" wx:if="{{validationErrors.detail}}">
+            <text class="field-error">{{validationErrors.detail}}</text>
+          </view>
         </view>
       </view>
     </view>
 
     <view class="form-section">
-      <view class="section-title">其他信息</view>
+      <view class="section-title">地址特征</view>
       
       <view class="form-group">
         <view class="form-item">
-          <text class="label">网点标签</text>
+          <text class="label">地址标签</text>
           <input 
             class="input-field" 
-            name="addressTag" 
             value="{{formData.addressTag}}" 
-            placeholder="如：旗舰店、城东维修站" 
+            placeholder="如：旗舰店、分店、仓库" 
             maxlength="10"
+            bindinput="onInput"
+            data-field="addressTag"
           />
         </view>
 
         <view class="form-item no-border">
-          <text class="label">设为默认门店</text>
+          <text class="label">设备默认门店</text>
           <switch checked="{{formData.isDefault === '1'}}" bindchange="onDefaultChange" color="#2d8cf0" />
+        </view>
+      </view>
+    </view>
+
+    <view class="form-section">
+      <view class="section-title">营业时间</view>
+
+      <view class="form-group">
+        <view class="time-range" wx:for="{{formData.businessHours}}" wx:key="index">
+          <view class="form-item">
+            <text class="label">时间段{{index + 1}}</text>
+            <picker mode="time" value="{{item.start}}" bindchange="onBusinessHourChange" data-idx="{{index}}" data-side="start" class="picker-box">
+              <view class="picker-content {{item.start ? '' : 'placeholder'}}">
+                {{item.start || '开始时间'}}
+              </view>
+            </picker>
+            <text class="time-sep">-</text>
+            <picker mode="time" value="{{item.end}}" bindchange="onBusinessHourChange" data-idx="{{index}}" data-side="end" class="picker-box">
+              <view class="picker-content {{item.end ? '' : 'placeholder'}}">
+                {{item.end || '结束时间'}}
+              </view>
+            </picker>
+            <view class="mini-btn danger" bindtap="onRemoveBusinessHour" data-idx="{{index}}" wx:if="{{formData.businessHours.length > 1}}">删除</view>
+          </view>
+        </view>
+
+        <view class="form-item no-border">
+          <text class="label"></text>
+          <view class="mini-btn" bindtap="onAddBusinessHour">添加时间段</view>
+        </view>
+
+        <view class="form-error-row" wx:if="{{validationErrors.businessHours}}">
+          <text class="field-error">{{validationErrors.businessHours}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="form-section">
+      <view class="section-title">联系信息</view>
+      
+      <view class="form-group">
+        <view class="form-item">
+          <text class="label">联系人</text>
+          <input
+            class="input-field"
+            value="{{formData.contactName}}"
+            placeholder="如：张三"
+            maxlength="20"
+            bindinput="onInput"
+            data-field="contactName"
+          />
+        </view>
+        <view class="form-error-row" wx:if="{{validationErrors.contactName}}">
+          <text class="field-error">{{validationErrors.contactName}}</text>
+        </view>
+
+        <view class="form-item">
+          <text class="label">联系电话</text>
+          <input
+            class="input-field"
+            value="{{formData.contactPhone}}"
+            placeholder="手机号或座机"
+            maxlength="20"
+            type="text"
+            bindinput="onInput"
+            data-field="contactPhone"
+          />
+        </view>
+        <view class="form-error-row" wx:if="{{validationErrors.contactPhone}}">
+          <text class="field-error">{{validationErrors.contactPhone}}</text>
+        </view>
+
+        <view class="form-item no-border">
+          <text class="label">备注</text>
+          <textarea
+            class="detail-textarea"
+            value="{{formData.remark}}"
+            placeholder="如：周末无人、到店前电话联系"
+            maxlength="200"
+            auto-height
+            bindinput="onInput"
+            data-field="remark"
+          ></textarea>
         </view>
       </view>
     </view>

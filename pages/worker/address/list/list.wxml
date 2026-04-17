@@ -17,10 +17,11 @@
         <view class="address-detail">{{item.detail}}</view>
       </view>
       <view class="item-footer" wx:if="{{item.longitude}}">
-        <view class="coord" bindtap="onViewOnMap" data-item="{{item}}">
+        <!-- <view class="coord" bindtap="onViewOnMap" data-item="{{item}}">
           <image class="icon" src="/images/icons/position.png"></image>
           <text>经纬度: {{item.longitude}}, {{item.latitude}}</text>
-        </view>
+        </view> -->
+        <!-- <image class="icon" src="/images/icons/position.png"></image> -->
         <view class="view-map" bindtap="onViewOnMap" data-item="{{item}}">查看地图</view>
       </view>
     </view>
