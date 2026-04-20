@@ -21,7 +21,6 @@
           <image class="icon" src="/images/icons/position.png"></image>
           <text>经纬度: {{item.longitude}}, {{item.latitude}}</text>
         </view> -->
-        <!-- <image class="icon" src="/images/icons/position.png"></image> -->
         <view class="view-map" bindtap="onViewOnMap" data-item="{{item}}">查看地图</view>
       </view>
     </view>

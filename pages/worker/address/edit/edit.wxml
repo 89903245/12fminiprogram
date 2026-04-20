@@ -154,11 +154,6 @@
       </view>
     </view>
 
-    <view class="info-tip">
-      <image class="icon" src="/images/icons/note.png" mode="widthFix" style="width: 24rpx; margin-right: 10rpx;"></image>
-      <text>提示：经纬度坐标是实现“附近维修工”功能的核心，请准确选择。</text>
-    </view>
-
     <view class="button-area">
       <button class="submit-btn" form-type="submit">完成保存</button>
     </view>
