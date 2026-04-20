@@ -34,9 +34,10 @@ Page({
       const res = await repairApi.getOtaPackageList('MB');
       // 适配 code 0 或 200
       if (res && (res.code === 0 || res.code === 200)) {
-        this.setData({
-          otaPackages: res.data || res.rows || []
-        });
+        const list = res.data || res.rows || [];
+        // 兜底过滤：必须有下载地址
+        const cleaned = (Array.isArray(list) ? list : []).filter(p => p && (p.fileUrl || p.downloadUrl || p.url));
+        this.setData({ otaPackages: cleaned });
       }
     } catch (err) {
       console.error('获取升级包失败', err);

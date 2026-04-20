@@ -94,8 +94,47 @@ function updateRepairManualStatus(id, status) {
 /**
  * 获取可用升级包列表
  */
-function getOtaPackageList(target = 'MB') {
-    return app.apiRequest(`/pro/otaPackage/listByUpgradeTarget?upgradeTarget=${target}`, 'GET');
+function getOtaPackageList(_target = 'MB') {
+    // 新版：后端聚合查询已启用的 OTA 包文件（biz_type=ota_package、file_status=1、del_flag=0）
+    // 兼容旧页面字段：返回数组项包含 fileUrl / version / packageName
+
+    const parseVersion = (vo) => {
+        const candidates = [
+            vo && vo.version,
+            vo && vo.fileName
+        ].filter(Boolean);
+
+        for (const str of candidates) {
+            const m = String(str).match(/v?(\d+\.\d+\.\d+(?:\.\d+)?)/i);
+            if (m) return m[1];
+        }
+        return '';
+    };
+
+    return app.apiRequest('/pro/otaPackage/enabledFiles', 'GET').then((res) => {
+        if (!res || (res.code !== 200 && res.code !== 0)) return res;
+
+        const list = Array.isArray(res.data) ? res.data : [];
+        const mapped = list
+            .filter((vo) => vo && vo.downloadUrl)
+            .map((vo) => ({
+                ossId: vo.ossId,
+                fileName: vo.fileName,
+                downloadUrl: vo.downloadUrl,
+
+                // 兼容旧升级页使用字段
+                fileUrl: vo.downloadUrl,
+                packageName: vo.fileName,
+                version: parseVersion(vo)
+            }));
+
+        return {
+            ...res,
+            data: mapped,
+            rows: mapped,
+            total: mapped.length
+        };
+    });
 }
 
 module.exports = {

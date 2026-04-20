@@ -17,7 +17,7 @@
   <view class="card ota-card">
     <view class="card-title">可用升级包</view>
     <view class="ota-list" wx:if="{{otaPackages.length > 0}}">
-      <block wx:for="{{otaPackages}}" wx:key="id">
+      <block wx:for="{{otaPackages}}" wx:key="ossId">
         <view class="ota-item {{selectedPackageIndex === index ? 'active' : ''}}" bindtap="onPackageSelect" data-index="{{index}}">
           <view class="ota-info">
             <text class="ota-name">{{item.packageName || '未知版本'}}</text>
