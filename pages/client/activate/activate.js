@@ -2,7 +2,7 @@
 const app = getApp();
 const deviceApi = require('../../../utils/deviceApi.js');
 const repairApi = require('../../../utils/repairApi.js');
-const { getSafeLocation } = require('../../../utils/location.js');
+const { getSafeLocation, getActivationAddress } = require('../../../utils/location.js');
 
 Page({
   data: {
@@ -314,11 +314,53 @@ Page({
 
     try {
       const sn = this.data.formData.productCode;
-      // 调用新的绑定接口，提交 SN 码和密码
-      const result = await app.apiRequest("/pro/banding/bind", "POST", {
-        sn: sn,
-        password: password
-      });
+      // 强制要求定位：未授权/获取失败则不允许继续绑定
+      let addr = null;
+      try {
+        addr = await getActivationAddress();
+      } catch (e) {
+        addr = null;
+      }
+
+      if (!addr || typeof addr.latitude !== 'number' || typeof addr.longitude !== 'number') {
+        wx.hideLoading();
+        await new Promise((resolve) => {
+          wx.showModal({
+            title: '需要定位权限',
+            content: '请允许定位权限后再继续绑定/激活设备。',
+            confirmText: '去设置',
+            cancelText: '取消',
+            success: (res) => {
+              if (res.confirm) {
+                wx.openSetting({
+                  success: () => resolve()
+                });
+              } else {
+                resolve();
+              }
+            },
+            fail: () => resolve()
+          });
+        });
+        throw new Error('请先开启定位权限');
+      }
+
+      const location = {
+        latitude: addr.latitude,
+        longitude: addr.longitude,
+        province: addr.province || '',
+        city: addr.city || '',
+        district: addr.district || '',
+        address: addr.address || '',
+        accuracyMeters: typeof addr.accuracyMeters === 'number' ? addr.accuracyMeters : undefined
+      };
+
+      const body = { sn };
+      // 老设备保持兼容：不传 password（而不是传空字符串）
+      if (password) body.password = password;
+      body.location = location;
+
+      const result = await app.apiRequest("/pro/banding/bind", "POST", body);
 
       console.log('绑定结果:', result);
 

@@ -32,19 +32,6 @@ Page({
     } catch (err) {
       console.warn('提前获取位置被拒绝或失败', err);
     }
-    // wx.getLocation({
-    //   type:'gcj02',
-    //   success(res){
-    //     console.log('获取地址成功')
-    //   },
-    //   fail(err){
-    //     console.log('获取地址失败')
-    //     wx.showToast({
-    //       title:'请打开地址授权',
-    //       icon:'error'
-    //     })
-    //   }
-    // })
   },
 
   getLocationPromise() {
@@ -93,7 +80,7 @@ Page({
     wx.showLoading({ title: '登录中' });
 
     try {
-      // 1. 确保有地理位置
+      // 1. 确保有地理位置（用于授权校验；不再上传到登录参数）
       let locationRes = this.data.locationRes;
       if (!locationRes) {
         try {
@@ -104,7 +91,7 @@ Page({
           console.error('获取位置失败', err);
           this.setData({ loading: false });
           wx.hideLoading();
-          
+
           wx.showModal({
             title: '授权提示',
             content: '登录需要获取您的地理位置权限，请点击“去授权”手动开启',
@@ -142,7 +129,7 @@ Page({
       const loginRes = await this.loginPromise();
       console.log('登陆code获取成功', loginRes.code);
 
-      // 3. 发送登录请求
+      // 3. 发送登录请求（不再携带经纬度等定位信息）
       const loginPayload = {
         clientId: config.clientId,
         grantType: config.grantType,
@@ -150,12 +137,7 @@ Page({
         phoneCode: phoneCode,
         appid: config.appid,
         tenantId: config.tenantId,
-        brand:config.brand,
-        latitude: locationRes.latitude,
-        longitude: locationRes.longitude,
-        speed: locationRes.speed,
-        accuracy: locationRes.accuracy,
-        altitude: locationRes.altitude
+        brand: config.brand
       };
 
       const res = await app.apiRequest('/auth/login', 'POST', loginPayload);

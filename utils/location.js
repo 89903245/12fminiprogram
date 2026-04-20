@@ -95,6 +95,7 @@ async function getActivationAddress() {
   const loc = await getSafeLocation({ type: 'gcj02' });
   const latitude = loc.latitude;
   const longitude = loc.longitude;
+  const accuracyMeters = typeof loc.accuracy === 'number' ? loc.accuracy : null;
 
   let province = '';
   let city = '';
@@ -125,11 +126,14 @@ async function getActivationAddress() {
   return {
     latitude,
     longitude,
+    accuracyMeters,
     province,
     city,
     district,
     fullAddress,
-    detail
+    detail,
+    // 新接口字段：优先给可读的完整地址，其次给推荐/粗略地址
+    address: fullAddress || detail
   };
 }
 

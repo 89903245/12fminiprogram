@@ -46,8 +46,11 @@ function bind4GDevice(sn, imei) {
 /**
  * 激活设备
  */
-function activateDevice(sn, password) {
-    return app.apiRequest('/pro/banding/bind', 'POST', { sn, password });
+function activateDevice(sn, password, location) {
+    const body = { sn };
+    if (password) body.password = password;
+    if (location) body.location = location;
+    return app.apiRequest('/pro/banding/bind', 'POST', body);
 }
 
 /**
