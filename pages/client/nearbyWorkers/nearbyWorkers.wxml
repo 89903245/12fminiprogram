@@ -1,0 +1,34 @@
+<view class="page">
+  <view class="header" bindtap="onChooseLocation">
+    <view class="title">查找附近维修工</view>
+    <view class="sub">{{locationText}}（范围 {{radiusKm}}km）</view>
+    <view class="sub" wx:if="{{locationHint}}">{{locationHint}}</view>
+  </view>
+
+  <view class="map-wrap" wx:if="{{!loading && myLocation}}">
+    <map
+      id="mainMap"
+      class="map"
+      latitude="{{mapCenter.latitude}}"
+      longitude="{{mapCenter.longitude}}"
+      scale="{{mapScale}}"
+      markers="{{markers}}"
+      show-location="{{false}}"
+      enable-3D="{{false}}"
+      bindmarkertap="onMarkerTap"
+      bindregionchange="onRegionChange"
+    />
+    <view class="recenter-btn" bindtap="onRecenter">回到当前位置</view>
+    <view class="map-tip">点击地图标记可选择高德/腾讯地图导航</view>
+  </view>
+
+  <view class="empty" wx:if="{{!loading && myLocation && !workers.length}}">
+    <view class="empty-title">暂无附近维修工</view>
+    <view class="empty-sub">可下拉刷新或稍后重试</view>
+  </view>
+
+  <view class="loading" wx:if="{{loading}}">
+    <text>正在获取附近维修工…</text>
+  </view>
+</view>
+

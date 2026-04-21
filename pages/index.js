@@ -5,7 +5,8 @@ Page({
    * 页面的初始数据
    */
   data: {
-    userInfo: null
+    userInfo: null,
+    hasUserInfo: false
   },
 
   /**
@@ -41,6 +42,10 @@ Page({
       console.log("缓存登陆信息校验2：usserInfo", this.data.userInfo)
     } else {
       console.log('用户未登录')
+      this.setData({
+        hasUserInfo: false,
+        userInfo: null
+      });
     }
   },
 
@@ -76,6 +81,10 @@ Page({
     //   title: '功能开发中！',
     //   icon:'success'
     // })
+  },
+
+  handleNearbyWorkers() {
+    wx.navigateTo({ url: '/pages/client/nearbyWorkers/nearbyWorkers' });
   },
 
   // ===================== 共享逻辑 =====================

@@ -2,7 +2,7 @@
 <view class="container">
   
   <!-- 1. 维修工视图 -->
-  <!-- <block wx:if="{{userInfo.userRole === '维修工'}}">
+  <block wx:if="{{hasUserInfo && userInfo && userInfo.userRole === '维修工'}}">
     <view class="worker-header">
       <view class="header-content">
         <text class="greeting">您好，{{userInfo.userName || "售后工程师"}}</text>
@@ -36,10 +36,10 @@
         <text class="work-desc">查阅技术文档</text>
       </view>
     </view>
-  </block> -->
+  </block>
 
   <!-- 2. 普通用户视图 (功能入口) -->
-  <!-- <block wx:if="{{userInfo.userRole === '普通用户'}}">
+  <block wx:elif="{{hasUserInfo && userInfo && userInfo.userRole === '普通用户'}}">
     <view class="worker-header user-mode">
       <view class="header-content">
         <text class="greeting">您好，{{userInfo.userName || "尊敬的用户"}}</text>
@@ -55,6 +55,14 @@
         </view>
         <text class="work-title">报修申请</text>
         <text class="work-desc">设备故障在线报修</text>
+      </view>
+
+      <view class="work-card" bindtap="handleNearbyWorkers">
+        <view class="icon-circle blue">
+          <icon type="search" size="28" color="#1677ff" />
+        </view>
+        <text class="work-title">查找附近维修工</text>
+        <text class="work-desc">按当前位置查看维修工地址</text>
       </view>
 
       <view class="work-card" bindtap="handleManual">
@@ -73,10 +81,10 @@
         <text class="work-desc">查看报修进度</text>
       </view>
     </view>
-  </block> -->
+  </block>
   
   <!-- 3. 未登录用户视图 -->
-  <block>
+  <block wx:else>
     <view class="login-prompt-card">
       <view class="prompt-header">
         <image class="prompt-icon" src="/images/logo.png" mode="aspectFit"></image>
