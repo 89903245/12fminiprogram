@@ -11,6 +11,20 @@ Page({
         imeiError: ''
     },
 
+    // 调试日志（默认关闭，避免与轮询/状态日志混杂）
+    _dbgEnabled() {
+        try {
+            return !!wx.getStorageSync('DEBUG_DEVICE_LOG');
+        } catch (e) {
+            return false;
+        }
+    },
+    _dlog(event, payload) {
+        if (!this._dbgEnabled()) return;
+        if (payload !== undefined) console.log(`[4G激活] ${event}`, payload);
+        else console.log(`[4G激活] ${event}`);
+    },
+
     checkCanSubmit() {
         const snRegex = /^\d{6}MO\d{14}$/;
         const imeiRegex = /^\d{15}$/;
@@ -101,7 +115,7 @@ Page({
 
             // 1. 绑定接口
             const bindRes = await deviceApi.bind4GDevice(sn, imei);
-            console.log('绑定结果:', bindRes);
+            this._dlog('bind4GDevice result', bindRes);
 
             // 这里的逻辑根据后端返回调整，通常 code 200 为成功
             if (bindRes.code !== 200 && bindRes.code !== 0) {
@@ -154,7 +168,7 @@ Page({
             };
 
             const activateRes = await deviceApi.activateDevice(sn, password, location);
-            console.log('激活结果:', activateRes);
+            this._dlog('activateDevice result', activateRes);
 
             if (activateRes.code !== 200 && activateRes.code !== 0) {
                 throw new Error(activateRes.msg || '激活失败');

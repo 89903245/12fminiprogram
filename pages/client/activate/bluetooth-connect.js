@@ -44,15 +44,34 @@ Page({
     showEmptyPwdWarning: false // 设置密码为空时的内嵌警告条
   },
 
+  // 调试日志（默认关闭，避免与 4G/轮询/状态日志混杂）
+  _dbgEnabled() {
+    try {
+      return !!wx.getStorageSync('DEBUG_DEVICE_LOG');
+    } catch (e) {
+      return false;
+    }
+  },
+  _dlog(event, payload) {
+    if (!this._dbgEnabled()) return;
+    if (payload !== undefined) console.log(`[蓝牙激活] ${event}`, payload);
+    else console.log(`[蓝牙激活] ${event}`);
+  },
+  _dwarn(event, payload) {
+    if (!this._dbgEnabled()) return;
+    if (payload !== undefined) console.warn(`[蓝牙激活] ${event}`, payload);
+    else console.warn(`[蓝牙激活] ${event}`);
+  },
+
   onLoad() {
-    console.log('[蓝牙激活] 页面加载');
+    this._dlog('页面加载');
     setTimeout(() => {
       this.startBluetoothDiscovery();
     }, 500);
 
     // 监听全局蓝牙连接断开
     wx.onBLEConnectionStateChange((res) => {
-      console.log(`[蓝牙激活] 设备 ${res.deviceId} 状态已改变: ${res.connected ? '已连接' : '已断开'}`);
+      this._dlog(`连接状态变更 ${res.connected ? 'connected' : 'disconnected'}`, { deviceId: res.deviceId });
       if (!res.connected && this.data.connectedDeviceId === res.deviceId) {
         wx.showToast({ title: '设备已断开', icon: 'none' });
         this.clearConnectionStates();
@@ -62,7 +81,7 @@ Page({
 
   onHide() {
     if (this.data.preserveConnection) {
-      console.log('[蓝牙激活] 激活完成，保留蓝牙连接');
+      this._dlog('页面隐藏：保留蓝牙连接');
       return;
     }
     // 页面隐藏时（如 switchTab 返回首页）必须清理
@@ -77,7 +96,7 @@ Page({
 
   onUnload() {
     if (this.data.preserveConnection) {
-      console.log('[蓝牙激活] 激活完成，卸载页面但保留蓝牙适配器');
+      this._dlog('页面卸载：保留蓝牙适配器');
       return;
     }
     // 页面卸载时清理蓝牙资源
@@ -110,7 +129,7 @@ Page({
     // 先检查蓝牙状态
     wx.getBluetoothAdapterState({
       success: (res) => {
-        console.log('[蓝牙激活] 蓝牙适配器状态:', res);
+        this._dlog('蓝牙适配器状态', res);
         if (!res.available) {
           wx.showModal({
             title: '手机蓝牙未开启',
@@ -129,7 +148,7 @@ Page({
         }
       },
       fail: (err) => {
-        console.log('[蓝牙激活] 获取蓝牙状态失败，尝试初始化:', err);
+        this._dlog('获取蓝牙状态失败，尝试初始化', err);
         this.initBluetoothAdapter();
       }
     });
@@ -147,7 +166,7 @@ Page({
   initBluetoothAdapter() {
     wx.openBluetoothAdapter({
       success: (res) => {
-        console.log('[蓝牙激活] 蓝牙模块初始化成功');
+        this._dlog('蓝牙模块初始化成功');
         this.startSearch();
       },
       fail: (err) => {
@@ -200,7 +219,7 @@ Page({
     wx.startBluetoothDevicesDiscovery({
       allowDuplicatesKey: false,
       success: (res) => {
-        console.log('[蓝牙激活] 开始搜索蓝牙设备');
+        this._dlog('开始搜索蓝牙设备');
         wx.onBluetoothDeviceFound((res) => {
           const newDevices = res.devices.filter(filterFunc);
           if (newDevices.length > 0) {
@@ -208,10 +227,7 @@ Page({
             newDevices.forEach(device => {
               const existingIndex = list.findIndex(d => d.deviceId === device.deviceId);
               if (existingIndex === -1) {
-                console.log("[蓝牙激活] 发现设备:", device);
-                if (device.advertisData) {
-                  console.log("[蓝牙激活] 设备广播数据(Hex):", this.ab2hex(device.advertisData));
-                }
+                this._dlog('发现设备', { name: device.name || device.localName, deviceId: device.deviceId, RSSI: device.RSSI });
                 // 保存RSSI信号强度
                 device.rssi = device.RSSI || 0;
                 list.push(device);
@@ -240,7 +256,7 @@ Page({
 
     wx.stopBluetoothDevicesDiscovery({
       success: (res) => {
-        console.log("[蓝牙激活] 停止蓝牙设备发现");
+        this._dlog('停止蓝牙设备发现');
       }
     });
     wx.offBluetoothDeviceFound();
@@ -270,7 +286,7 @@ Page({
       wx.closeBLEConnection({
         deviceId: this.data.connectedDevice.deviceId,
         success: () => {
-          console.log('[蓝牙激活] 已断开旧连接');
+          this._dlog('已断开旧连接');
           // 清理所有状态
           this.setData({
             isBluetoothConnected: false,
@@ -298,7 +314,7 @@ Page({
     } else {
       // 直接连接新设备
       if (device) {
-        console.log('[蓝牙激活] 开始连接蓝牙设备');
+        this._dlog('开始连接蓝牙设备', { name: device.name || device.localName, deviceId: device.deviceId });
         this._executeBTConnect(device);
       }
     }
@@ -312,7 +328,7 @@ Page({
     wx.closeBLEConnection({
       deviceId,
       success: () => {
-        console.log('[蓝牙激活] 手动断开成功');
+        this._dlog('手动断开成功', { deviceId });
         wx.showToast({ title: '连接已断开', icon: 'none' });
         this.clearConnectionStates();
       },
@@ -361,7 +377,7 @@ Page({
     // 先检查蓝牙状态
     wx.getBluetoothAdapterState({
       success: (res) => {
-        console.log('[蓝牙激活] 蓝牙适配器状态:', res);
+        this._dlog('蓝牙适配器状态', res);
         if (!res.available) {
           wx.hideLoading();
           wx.showModal({
@@ -377,7 +393,7 @@ Page({
         this.proceedBLEConnection(deviceId, device);
       },
       fail: (err) => {
-        console.log('[蓝牙激活] 获取蓝牙状态失败，尝试初始化:', err);
+        this._dlog('获取蓝牙状态失败，尝试继续', err);
         this.proceedBLEConnection(deviceId, device);
       }
     });
@@ -386,7 +402,7 @@ Page({
   proceedBLEConnection(deviceId, device) {
     wx.openBluetoothAdapter({
       success: (res) => {
-        console.log('[蓝牙激活] 蓝牙适配器初始化成功');
+        this._dlog('蓝牙适配器初始化成功');
         this.stopSearch();
         this._startBLEConnection(deviceId, device);
       },
@@ -446,16 +462,9 @@ Page({
       timeout: 15000, // 设置15秒超时
       success: (res) => {
         clearTimeout(connectionTimeout); // 清除超时计时器
-        console.log('[蓝牙激活] 蓝牙连接成功, 返回结果:', res);
-        console.log('[蓝牙激活] 连接设备完整信息:', device);
+        this._dlog('蓝牙连接成功', { deviceId, name: device && (device.name || device.localName) });
 
-        if (device && device.advertisData) {
-          const hex = this.ab2hex(device.advertisData);
-          console.log('[蓝牙激活] 广播包数据(Hex):', hex);
-          // 尝试解析常见 OEM 信息，如果以后有特定格式可以在此扩展
-        } else {
-          console.log('[蓝牙激活] 该设备未携带广播包数据(advertisData)');
-        }
+        if (device && device.advertisData) this._dlog('广播包存在', { len: device.advertisData.byteLength });
 
         this.setData({
           connectedDevice: device,
@@ -516,8 +525,7 @@ Page({
     wx.getBLEDeviceServices({
       deviceId,
       success: (res) => {
-        console.log('[蓝牙激活] 获取服务列表成功. 总计:', res.services.length, '个服务');
-        console.log('[蓝牙激活] 完整服务列表详情:', res.services);
+        this._dlog('获取服务列表成功', { count: res.services.length });
         if (res.services.length > 0) {
           const serviceId = res.services[1] ? res.services[1].uuid : res.services[0].uuid;
           this.setData({ serviceId });
@@ -533,8 +541,7 @@ Page({
       deviceId,
       serviceId,
       success: (res) => {
-        console.log('[蓝牙激活] 获取特征值成功. 该服务下总计:', res.characteristics.length, '个特征值');
-        console.log('[蓝牙激活] 完整特征值详情:', res.characteristics);
+        this._dlog('获取特征值成功', { count: res.characteristics.length });
         const writeChar = res.characteristics.find(c => c.properties.write);
         if (writeChar) {
           this.setData({ characteristicId: writeChar.uuid });
@@ -564,9 +571,9 @@ Page({
       characteristicId: this.data.characteristicId,
       state: true,
       success: () => {
-        console.log('[蓝牙激活] 开始监听蓝牙数据');
+        this._dlog('开始监听蓝牙数据');
         wx.onBLECharacteristicValueChange((res) => {
-          console.log('[蓝牙激活] 收到蓝牙数据:', res.value);
+          this._dlog('收到蓝牙数据', { byteLength: res.value && res.value.byteLength });
         });
       },
       fail: (err) => {
@@ -621,7 +628,7 @@ Page({
       characteristicId: this.data.characteristicId,
       value: buffer,
       success: () => {
-        console.log('[蓝牙激活] 蜂鸣器指令发送成功');
+        this._dlog('蜂鸣器指令发送成功');
       },
       fail: (err) => {
         console.error('[蓝牙激活] 蜂鸣器指令发送失败', err);
@@ -679,7 +686,7 @@ Page({
   onScanSnCode() {
     wx.scanCode({
       success: (res) => {
-        console.log('[蓝牙激活] 扫描成功:', res.result);
+        this._dlog('扫描成功', res.result);
         const val = res.result;
         this.setData({
           activationSn: val,
@@ -723,7 +730,7 @@ Page({
       let b = dataView.getUint8(i).toString(16).toUpperCase();
       hexStr += (b.length === 1 ? "0" + b : b) + " ";
     }
-    console.log('[蓝牙激活] 发送激活指令（第一步）:', hexStr);
+    this._dlog('发送激活指令（第一步）', hexStr);
 
     return new Promise((resolve, reject) => {
       wx.writeBLECharacteristicValue({
@@ -732,7 +739,7 @@ Page({
         characteristicId: this.data.characteristicId,
         value: buffer,
         success: () => {
-          console.log('[蓝牙激活] 激活指令发送成功');
+          this._dlog('激活指令发送成功');
           resolve();
         },
         fail: (err) => {
@@ -770,7 +777,7 @@ Page({
       let b = dataView.getUint8(i).toString(16).toUpperCase();
       hexStr += (b.length === 1 ? "0" + b : b) + " ";
     }
-    console.log('[蓝牙激活] 发送关机指令（第二步）:', hexStr);
+    this._dlog('发送关机指令（第二步）', hexStr);
 
     return new Promise((resolve, reject) => {
       wx.writeBLECharacteristicValue({
@@ -779,7 +786,7 @@ Page({
         characteristicId: this.data.characteristicId,
         value: buffer,
         success: () => {
-          console.log('[蓝牙激活] 关机指令发送成功');
+          this._dlog('关机指令发送成功');
           resolve();
         },
         fail: (err) => {
@@ -798,7 +805,7 @@ Page({
       let hasReply = false;
       const timer = setTimeout(() => {
         if (!hasReply) {
-          console.warn('[蓝牙激活] 等待设备回复超时');
+          this._dwarn('等待设备回复超时');
           reject(new Error('等待设备回复超时'));
         }
       }, timeoutMs);
@@ -815,7 +822,7 @@ Page({
             let b = dataView.getUint8(i).toString(16).toUpperCase();
             hexStr += (b.length === 1 ? "0" + b : b) + " ";
           }
-          console.log('[蓝牙激活] 收到设备回复:', hexStr);
+          this._dlog('收到设备回复', hexStr);
 
           wx.offBLECharacteristicValueChange(onValueChange);
           resolve(res);
@@ -830,7 +837,7 @@ Page({
    * 确认激活 (触发检查和密码流程)
    */
   async confirmActivation() {
-    console.log('[蓝牙激活] 开始执行激活流程');
+    this._dlog('开始执行激活流程');
     if (!this.data.activationSn) {
       wx.showToast({ title: '请输入设备SN码', icon: 'none' });
       return;
@@ -862,14 +869,14 @@ Page({
       }
 
       // 1. 检查绑定记录
-      console.log('[蓝牙激活] 正在检查绑定记录, SN:', this.data.activationSn);
+      this._dlog('检查绑定记录', { sn: this.data.activationSn });
       // 获取真实的 MAC 地址 (适配 iOS/Android)
       const deviceMac = this.getDeviceMac(device);
       const bName = device.name || device.localName || ''; // 获取蓝牙的 name 字段
-      console.log('[蓝牙激活] 设备信息:', { bName, deviceMac });
+      this._dlog('设备信息', { bName, deviceMac });
 
       const checkRes = await deviceApi.checkBluetoothBinding(this.data.activationSn, bName, deviceMac);
-      console.log('[蓝牙激活] 检查记录返回:', checkRes);
+      this._dlog('检查记录返回', checkRes);
       wx.hideLoading();
 
       const params = {
@@ -1026,7 +1033,7 @@ Page({
           centerY: item.top + item.height / 2 - board.top,
           radius: item.width * 0.4 // 提高判定灵敏度，使用格子宽度的40%作为判定半径
         }));
-        console.log('[手势] 初始化点位完成:', this.dotsData.length, '个点');
+        this._dlog('手势初始化点位完成', { count: this.dotsData.length });
       }
     });
   },
@@ -1260,7 +1267,7 @@ Page({
       }
 
       // 1. 调用后端激活接口
-      console.log('[蓝牙激活] 最终步骤: 调用后台激活接口...', params);
+      this._dlog('调用后台激活接口', params);
       const activeRes = await deviceApi.activateBluetoothDevice(params);
 
       if (!activeRes || (activeRes.code !== 0 && activeRes.code !== 200)) {
@@ -1272,7 +1279,7 @@ Page({
         throw new Error('连接失败');
       }
 
-      console.log('[蓝牙激活] 后台激活完成');
+      this._dlog('后台激活完成');
 
       // 2. 发送蓝牙开机指令
       wx.showLoading({ title: '正在初始化设备...' });
@@ -1365,7 +1372,7 @@ Page({
       wx.closeBLEConnection({
         deviceId: this.data.connectedDevice.deviceId,
         success: () => {
-          console.log('[蓝牙激活] 已断开蓝牙连接');
+          this._dlog('已断开蓝牙连接');
           this.setData({
             isBluetoothConnected: false,
             connectedDevice: null,
@@ -1384,7 +1391,7 @@ Page({
           // 关闭蓝牙适配器，然后重新打开并搜索
           wx.closeBluetoothAdapter({
             success: () => {
-              console.log('[蓝牙激活] 蓝牙适配器已关闭，准备重新搜索');
+              this._dlog('蓝牙适配器已关闭，准备重新搜索');
               // 清空设备列表，准备重新搜索
               this.setData({
                 bluetoothDevices: []
@@ -1464,11 +1471,11 @@ Page({
         // 大多数此类蓝牙模块将 MAC 地址放在广播包的最后 6 个字节
         if (hex.length >= 12) {
           const mac = hex.slice(-12).toUpperCase().match(/.{1,2}/g).join(':');
-          console.log('[蓝牙激活] iOS 平台解析出 MAC 地址:', mac);
+          this._dlog('iOS 解析 MAC', mac);
           return mac;
         }
       }
-      console.warn('[蓝牙激活] iOS 平台未能在广播包中解析出 MAC，将使用 UUID');
+      this._dwarn('iOS 未解析到 MAC，使用 UUID');
       return device.deviceId; // 兜底返回 UUID
     }
     // Android 平台 deviceId 即为 MAC

@@ -25,6 +25,20 @@ Page({
     passwordFocus: false
   },
 
+  // 调试日志（默认关闭，避免与轮询/状态日志混杂）
+  _dbgEnabled() {
+    try {
+      return !!wx.getStorageSync('DEBUG_DEVICE_LOG');
+    } catch (e) {
+      return false;
+    }
+  },
+  _dlog(event, payload) {
+    if (!this._dbgEnabled()) return;
+    if (payload !== undefined) console.log(`[安装激活] ${event}`, payload);
+    else console.log(`[安装激活] ${event}`);
+  },
+
   onLoad() {
     this.initPage();
   },
@@ -59,7 +73,7 @@ Page({
   getCurrentLocation() {
     getSafeLocation({ type: 'gcj02' })
       .then((res) => {
-        console.log('定位成功:', res);
+        this._dlog('location ok', res);
         this.setData({
           location: {
             latitude: res.latitude,
@@ -102,7 +116,7 @@ Page({
   onScanQRCode() {
     wx.scanCode({
       success: (res) => {
-        console.log('扫码结果:', res);
+        this._dlog('scanCode', res);
         this.setData({ 'formData.productCode': res.result });
         this.checkCanSubmit();
       },
@@ -361,8 +375,7 @@ Page({
       body.location = location;
 
       const result = await app.apiRequest("/pro/banding/bind", "POST", body);
-
-      console.log('绑定结果:', result);
+      this._dlog('bind result', result);
 
       if (result && (result.code === 200 || result.code === 0)) {
         wx.hideLoading();
@@ -378,9 +391,9 @@ Page({
         // 激活成功后向设备发送解锁指令 Lock:1
         try {
           const sn = this.data.formData.productCode;
-          console.log('[激活] 发送解锁指令 Lock:1 到设备:', sn);
+          this._dlog('send unlock lock=1', { sn });
           const lockRes = await deviceApi.setDeviceDesiredProperty(sn, { lock: 1 });
-          console.log('[激活] 解锁指令发送结果:', lockRes);
+          this._dlog('unlock result', lockRes);
         } catch (lockErr) {
           console.error('[激活] 解锁指令发送失败（不影响激活结果）:', lockErr);
         }

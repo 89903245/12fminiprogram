@@ -99,9 +99,29 @@ Page({
 
     isQuickSearch: false, // 快速搜索标志位
   },
+
+  // ======== 调试日志（默认关闭，避免控制台刷屏）========
+  _dbgEnabled() {
+    try {
+      return !!wx.getStorageSync('DEBUG_DEVICE_LOG');
+    } catch (e) {
+      return false;
+    }
+  },
+  _dlog(scope, event, payload) {
+    if (!this._dbgEnabled()) return;
+    const prefix = `[${scope}] ${event}`;
+    if (payload !== undefined) console.log(prefix, payload);
+    else console.log(prefix);
+  },
+  _dwarn(scope, event, payload) {
+    if (!this._dbgEnabled()) return;
+    const prefix = `[${scope}] ${event}`;
+    if (payload !== undefined) console.warn(prefix, payload);
+    else console.warn(prefix);
+  },
   onLoad() {
     //关闭加载弹窗
-    console.log('加载页面onLoad')
     setTimeout(() => {
       wx.hideLoading()
     }, 1500)
@@ -112,14 +132,14 @@ Page({
     this._isProcessingQueue = false;
     this._refreshMode = 'STOPPED';
     this._statusFailCount = 0; // 初始化连续失败计数器
-    console.log('加载页面onLoad完毕')
+    this._dlog('HOME', 'onLoad init done');
   },
 
   // 锁定某个属性，防止自动刷新在短时间内覆盖 UI
   lockProperty(prop) {
     if (!this._propLocks) this._propLocks = {};
     this._propLocks[prop] = Date.now();
-    console.log(`[Lock] 锁定属性: ${prop}`);
+    this._dlog('LOCK', 'lockProperty', { prop });
   },
 
   // 检查属性是否处于锁定状态 (3.5秒内)
@@ -150,7 +170,7 @@ Page({
       // 验证该蓝牙设备是否仍存在于设备列表中（可能已被删除）
       const existsInList = this.data.deviceList.some(d => d.deviceId === bleId);
       if (existsInList) {
-        console.log('[Home] 发现全局蓝牙已连接，同步状态');
+        this._dlog('BT', 'sync global connected');
         this.setData({
           isBluetoothConnected: true,
           connectedDevice: { deviceId: bleId },
@@ -165,7 +185,7 @@ Page({
           }, 500);
         });
       } else {
-        console.log('[Home] 全局蓝牙设备已不在列表中，清除全局蓝牙状态');
+        this._dlog('BT', 'global connected missing in list, clear');
         app.globalData.isBluetoothConnected = false;
         app.globalData.bleDeviceId = '';
         app.globalData.bleServiceId = '';
@@ -177,7 +197,6 @@ Page({
       this.getTabBar().setData({ selected: 1 });
     }
 
-    console.log("显示client/index");
     this.loadUserData().then(() => {
       // 页面显示时，执行一次同步并在空闲时启动轮询
       if (this.isPageActive) {
@@ -187,7 +206,7 @@ Page({
       }
     });
 
-    console.log("client/index加载完毕");
+    this._dlog('HOME', 'onShow done');
     this.setData({
       showRefreshNotify: false
     })
@@ -990,7 +1009,7 @@ Page({
     // 检查版本号：如果当前全局版本号已经大于请求时的版本号，说明有新SET指令插入，直接丢弃本次GET结果
     const currentVersion = this._dataVersion || 0;
     if (expectedVersion !== undefined && expectedVersion !== currentVersion) {
-      console.log(`[System] GET请求过期 (Req v${expectedVersion} < curr v${currentVersion}), 已中断`);
+      this._dlog('POLL', `GET drop outdated request (req v${expectedVersion} < curr v${currentVersion})`);
       return;
     }
 
@@ -999,14 +1018,12 @@ Page({
 
     try {
       const device = this.data.selectedDevice;
-      console.log('检查选中设备状态：', device)
       if (!device) {
-        console.log('设备列表无设备')
+        this._dlog('STATUS', 'no selectedDevice, stop polling');
         this.stopAllPolling();
         return;
       }
       if (device.connectionType === 'bluetooth') {
-        console.log('连接蓝牙设备：', device)
         if (this.data.isBluetoothConnected) {
           // this.getDeviceStatusByBluetooth();
           this.stopAllPolling();
@@ -1015,24 +1032,25 @@ Page({
             'deviceStatus.signalStrength': device.signalStrength || 31
           });
         } else {
-          console.log('蓝牙未连接，跳过状态查询')
+          this._dlog('BT', 'not connected, skip status load');
         }
         return
       } else {
         const sn = device.sn;
         const requestSn = sn; // 记录本次请求的设备，防止切换设备后旧响应覆盖当前界面
+        this._dlog('4G', 'GET device status', { sn, force, expectedVersion: expectedVersion ?? null });
         const res = await deviceApi.getDevicePropertyDetail(sn);
         if (!this.handleApiResult(res)) return;
         // 若已切换到其他设备，丢弃本响应，避免旧数据覆盖当前设备的离线状态
         if (!this.data.selectedDevice || this.data.selectedDevice.sn !== requestSn) {
-          console.log('[System] 已切换设备，丢弃本次GET响应');
+          this._dlog('POLL', 'GET response dropped (device switched)', { requestSn, current: this.data.selectedDevice && this.data.selectedDevice.sn });
           return;
         }
         if (res.code === 200) {
           // 二次检查版本号：防止在 API 请求期间产生的新指令被旧数据覆盖
           const postRequestVersion = this._dataVersion || 0;
           if (expectedVersion !== undefined && expectedVersion !== postRequestVersion) {
-            console.log(`[System] GET响应丢弃 (响应回传时 v${postRequestVersion} > 发起时 v${expectedVersion})`);
+            this._dlog('POLL', `GET response dropped (version advanced to v${postRequestVersion} > req v${expectedVersion})`);
             return;
           }
 
@@ -1070,12 +1088,11 @@ Page({
             // 设备在线，尝试启动空闲轮询 (如果尚未启动)
             this.startIdlePolling();
           }
-          console.log("本地保存设备状态:", this.data.deviceStatus)
           return true; // 新增：返回成功标志
         }
         else if (res.code === 500) {
           this._statusFailCount = (this._statusFailCount || 0) + 1;
-          console.warn(`[System] GET请求失败 (${this._statusFailCount}/3): ${res.msg}`);
+          this._dwarn('POLL', `GET failed (${this._statusFailCount}/3)`, { msg: res.msg });
 
           // 一旦接口返回设备离线，立即用新对象更新为离线、数据为空，保证界面刷新
           if (res.msg === '获取属性失败:设备不在线') {
@@ -1103,13 +1120,12 @@ Page({
             }
           } else {
             // 失败次数未达上限，静默处理，等待下一个轮询周期重试
-            console.log('[System] 偶发性错误，尝试在下个周期自动修复...');
+            this._dlog('POLL', 'transient failure, will retry next tick', { force });
             // 如果是 FINAL_GET 失败了，确保依然能恢复 IDLE 轮询
             if (force) { this.startIdlePolling(); }
           }
         }
       }
-      console.log('加载当前选中设备：', device)
       return false; // 新增：返回失败标志
     } catch (error) {
       console.error('加载设备状态失败:', error);
@@ -1146,7 +1162,7 @@ Page({
     this._longPressDelay = null;
     this._longPressTimer = null;
     this._idleTimeout = null;
-    console.log('[System] 已停止所有轮询和计时');
+    this._dlog('POLL', 'stopAllPolling');
   },
 
   // 开启空闲轮询 (默认模式: 每3s执行一次GET)
@@ -1158,11 +1174,11 @@ Page({
 
     // 关键逻辑：如果不在线，禁止启动轮询
     if (!deviceStatus.online) {
-      console.log('[System] 设备不在线，停止/不启动空闲轮询');
+      this._dlog('POLL', 'skip startIdlePolling (offline)');
       return;
     }
 
-    console.log('[System] 启动空闲轮询模式 (3s interval)');
+    this._dlog('POLL', 'startIdlePolling (3s)');
     this.resetInactivityTimer(); // 启动/重置 5分钟超时计时器
 
     this._pollTimer = setInterval(() => {
@@ -1185,7 +1201,7 @@ Page({
   resetInactivityTimer() {
     if (this._idleTimeout) clearTimeout(this._idleTimeout);
     this._idleTimeout = setTimeout(() => {
-      console.log('[System] 5分钟无操作，停止刷新');
+      this._dlog('POLL', 'inactive 5min -> stop');
       this.stopAllPolling();
       // 只有设备在线时才设置状态，但不进行任何界面提示
       if (this.data.deviceStatus && this.data.deviceStatus.online) {
@@ -1213,7 +1229,7 @@ Page({
       this._isProcessingQueue = false;
       // 如果队列为空，且没有防抖计时器在运行，则尝试恢复空闲轮询
       if (!this._debounceTimer && !this._pollTimer && this.isPageActive && this.data.deviceStatus.online) {
-        console.log('[System] 队列处理完毕，尝试恢复空闲轮询');
+        this._dlog('QUEUE', 'drained -> resume idle polling');
         this.startIdlePolling();
       }
       return;
@@ -1224,25 +1240,25 @@ Page({
 
     try {
       if (task.type === 'SET') {
-        console.log(`[Queue] 执行SET: ${task.action},${task.value}`);
+        this._dlog('QUEUE', 'SET', { action: task.action, value: task.value });
         await this.sendControlCommand(task.action, task.value);
       } else if (task.type === 'IDLE_GET' || task.type === 'FINAL_GET') {
         // --- 核心优化：指令插队拦截 ---
         // 如果当前是 GET 任务，但队列中出现了新的 SET 任务，则立即放弃本次 GET，优先处理 SET
         const hasPendingSet = this._cmdQueue.some(t => t.type === 'SET');
         if (hasPendingSet) {
-          console.warn(`[Queue] 检测到待处理SET指令，跳过本次${task.type}以保障响应速度`);
+          this._dwarn('QUEUE', `skip ${task.type} due to pending SET`);
           return;
         }
 
-        console.log(`[Queue] 执行${task.type} (并行模式)，当前版本: v${this._dataVersion}`);
+        this._dlog('QUEUE', task.type, { version: this._dataVersion || 0 });
         const isFinal = task.type === 'FINAL_GET';
 
         // --- 核心优化：非阻塞执行 ---
         // 关键点：不再 await 这个 GET 请求，允许它在后台慢慢等待网络返回。
         // 这样即便 GET 超时卡住 60s，下方的 finally 也会立即触发 setTimeout 执行队列里的下一个 SET 系列。
         this.loadDeviceStatus(isFinal, this._dataVersion).then(() => {
-          if (isFinal) console.log('[System] 1.5s 最终验证后台同步完成');
+          if (isFinal) this._dlog('POLL', 'FINAL_GET completed');
         });
       }
     } catch (e) {
@@ -1455,7 +1471,7 @@ Page({
 
   // 中断逻辑：收到SET指令
   bufferCommand(action, value) {
-    console.log(`[System] 收到SET指令: ${action}, 中断当前/挂起GET`);
+    this._dlog('QUEUE', 'bufferCommand SET received', { action, value });
     this.resetInactivityTimer(); // 用户操作，重置5分钟计时
 
     // 1. 版本号自增 (核心：任何正在进行的GET请求回来后对比版本号，不一致则丢弃)
@@ -1463,7 +1479,7 @@ Page({
 
     // 2. 立即停止空闲轮询并尝试清除挂起提示（自动唤醒）
     if (this.data.showRefreshNotify) {
-      console.log('[System] 监测到用户操作，正在自动唤醒通讯链路...');
+      this._dlog('POLL', 'user action -> wake up link');
       this.setData({ showRefreshNotify: false });
       this._statusFailCount = 0; // 重置错误计数
     }
@@ -1506,7 +1522,7 @@ Page({
         delete this._cmdDebounceTimers[debounceKey];
       }, 250);
 
-      console.log(`[Debounce] 指令已延迟并归并: ${debounceKey} (来自:${action}) -> ${value}`);
+      this._dlog('DEBOUNCE', 'merged', { from: action, action: debounceKey, value });
     } else {
       // 非消抖指令直接执行
       this._executeEnqueue(action, value);
@@ -1514,7 +1530,7 @@ Page({
 
     // 6. 开启/重置 1.5s 防抖计时器 -> 执行最终验证 -> 恢复轮询
     this._debounceTimer = setTimeout(() => {
-      console.log('[System] SET序列结束且1.5s静默，执行最终验证 (FINAL_GET)');
+      this._dlog('QUEUE', 'debounce settled -> enqueue FINAL_GET');
       this._enqueueTask({ type: 'FINAL_GET' });
     }, 1500);
   },
@@ -1525,11 +1541,11 @@ Page({
     const existingSetIndex = this._cmdQueue.findIndex(t => t.type === 'SET' && t.action === action);
     if (existingSetIndex > -1) {
       this._cmdQueue[existingSetIndex].value = value;
-      console.log(`[Queue] 覆盖待执行指令: ${action}`);
+      this._dlog('QUEUE', 'overwrite pending SET', { action, value });
 
       // 如果队列处理器已停止但队列不为空，重新唤醒 (Safety Check)
       if (!this._isProcessingQueue && this._cmdQueue.length > 0) {
-        console.warn('[Queue] 队列非运行状态，重新激活执行');
+        this._dwarn('QUEUE', 'processor inactive, resume');
         this._processNextInQueue();
       }
     } else {
