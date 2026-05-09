@@ -1,0 +1,85 @@
+<!--pages/client/lithium/workLog/workLog.wxml-->
+<view class="log-page">
+  <view class="page-header">
+    <view class="header-info">
+      <text class="header-title">工作日志</text>
+      <text class="header-sub">共 {{total}} 条 · 设备调用记录</text>
+    </view>
+    <view class="header-tag tag-primary">
+      <text>📝</text>
+    </view>
+  </view>
+
+  <!-- 列表 -->
+  <view class="log-list" wx:if="{{list.length > 0}}">
+    <view class="log-item {{expandedId === item.logId ? 'expanded' : ''}}"
+          wx:for="{{list}}" wx:key="logId"
+          bindtap="toggleExpand" data-id="{{item.logId}}">
+
+      <view class="item-head">
+        <view class="left-tag">
+          <view class="api-icon theme-{{item.apiTypeTheme}}">
+            <text>{{item.apiTypeIcon}}</text>
+          </view>
+          <view class="title-col">
+            <view class="title-row">
+              <text class="api-text">{{item.apiTypeText}}</text>
+              <text wx:if="{{item.actionLabel}}" class="action-pill">{{item.actionLabel}}</text>
+            </view>
+            <text class="item-time">{{item.createTimeText}}</text>
+          </view>
+        </view>
+        <view class="status-pill {{item.isSuccess ? 'ok' : 'fail'}}">
+          {{item.isSuccess ? '成功' : '失败'}}
+        </view>
+      </view>
+
+      <view class="item-body">
+        <view class="row-line">
+          <text class="rl-label">设备 SN</text>
+          <text class="rl-value sn-mono">{{item.sn || '--'}}</text>
+        </view>
+
+        <block wx:if="{{expandedId === item.logId}}">
+          <view class="row-line" wx:if="{{item.httpMethod}}">
+            <text class="rl-label">请求方式</text>
+            <text class="rl-value">{{item.httpMethod}}</text>
+          </view>
+          <view class="row-line" wx:if="{{item.responseCode}}">
+            <text class="rl-label">响应码</text>
+            <text class="rl-value">{{item.responseCode}}</text>
+          </view>
+          <view class="row-line" wx:if="{{item.errorMsg}}">
+            <text class="rl-label">错误信息</text>
+            <text class="rl-value err-text">{{item.errorMsg}}</text>
+          </view>
+          <view class="row-line" wx:if="{{item.responseBody}}">
+            <text class="rl-label">响应体</text>
+            <text class="rl-value mono small">{{item.responseBody}}</text>
+          </view>
+        </block>
+      </view>
+
+      <view class="expand-hint">
+        <text>{{expandedId === item.logId ? '收起 ▲' : '点击查看详情 ▼'}}</text>
+      </view>
+    </view>
+
+    <view class="footer-tip">
+      <text wx:if="{{loading}}">加载中...</text>
+      <text wx:elif="{{hasMore}}">上拉加载更多</text>
+      <text wx:else>— 已经到底了 —</text>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="empty-block" wx:elif="{{initialLoaded}}">
+    <text class="empty-icon">📭</text>
+    <text class="empty-title">暂无工作日志</text>
+    <text class="empty-desc">设备执行控制 / 查询操作后会留下日志</text>
+  </view>
+
+  <view class="empty-block" wx:else>
+    <text class="empty-title">加载中...</text>
+  </view>
+</view>

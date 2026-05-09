@@ -1,11 +1,16 @@
 // pages/client/activate/bluetooth-connect.js
 const app = getApp();
 const deviceApi = require('../../../utils/deviceApi.js');
+const bmsApi = require('../../../utils/bmsApi.js');
 const repairApi = require('../../../utils/repairApi.js');
 const { getSafeLocation } = require('../../../utils/location.js');
 
 Page({
   data: {
+    // 设备类型: 'ac' 空调 | 'bms' 锂电
+    deviceType: 'ac',
+    deviceTypeText: '空调',
+
     // 激活相关参数
     activationSn: '',
     snError: '', // SN格式校验错误提示
@@ -63,8 +68,15 @@ Page({
     else console.warn(`[蓝牙激活] ${event}`);
   },
 
-  onLoad() {
-    this._dlog('页面加载');
+  onLoad(options) {
+    const dt = (options && options.deviceType) ? String(options.deviceType).toLowerCase() : 'ac';
+    const deviceType = (dt === 'bms' || dt === 'lithium' || dt === 'lidian') ? 'bms' : 'ac';
+    const deviceTypeText = deviceType === 'bms' ? '锂电' : '空调';
+    this.setData({ deviceType, deviceTypeText });
+    try {
+      wx.setNavigationBarTitle({ title: `${deviceTypeText}-蓝牙连接` });
+    } catch (e) { /* ignore */ }
+    this._dlog('页面加载', { deviceType });
     setTimeout(() => {
       this.startBluetoothDiscovery();
     }, 500);
@@ -1268,7 +1280,9 @@ Page({
 
       // 1. 调用后端激活接口
       this._dlog('调用后台激活接口', params);
-      const activeRes = await deviceApi.activateBluetoothDevice(params);
+      const activeRes = this.data.deviceType === 'bms'
+        ? await bmsApi.activateBmsBluetooth(params)
+        : await deviceApi.activateBluetoothDevice(params);
 
       if (!activeRes || (activeRes.code !== 0 && activeRes.code !== 200)) {
         throw new Error(activeRes.msg || activeRes.errMsg || '服务器激活失败');
@@ -1338,7 +1352,7 @@ Page({
         app.globalData.bleWriteCharId = this.data.characteristicId;
 
         this.setData({ preserveConnection: true });
-        wx.switchTab({ url: '/pages/client/index/index' });
+        wx.switchTab({ url: '/pages/client/remote/remote' });
       }, 2000);
 
       return true;

@@ -1,0 +1,259 @@
+/* pages/client/lithium/detail/detail.wxss */
+.detail-page {
+  min-height: 100vh;
+  background: #f5f5f5;
+  padding: 20rpx 24rpx 60rpx;
+  box-sizing: border-box;
+}
+
+/* ============ 顶部刷新条 ============ */
+.refresh-bar {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  padding: 16rpx 22rpx;
+  margin-bottom: 18rpx;
+  background: #ffffff;
+  border-radius: 16rpx;
+  box-shadow: 0 6rpx 18rpx rgba(15, 23, 42, 0.04);
+}
+.refresh-bar-tip {
+  font-size: 22rpx;
+  color: #10b981;
+  background: #ecfdf5;
+  padding: 4rpx 14rpx;
+  border-radius: 100rpx;
+  flex-shrink: 0;
+}
+.refresh-bar-time {
+  flex: 1;
+  font-size: 24rpx;
+  color: #64748b;
+  text-align: right;
+}
+.refresh-spinner {
+  width: 24rpx;
+  height: 24rpx;
+  border-radius: 50%;
+  border: 3rpx solid #e2e8f0;
+  border-top-color: #10b981;
+  animation: refresh-spin 0.9s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes refresh-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* ============ 关键指标网格 ============ */
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14rpx;
+  margin-bottom: 20rpx;
+}
+.metric-cell {
+  background: #ffffff;
+  border-radius: 18rpx;
+  padding: 18rpx 16rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4rpx;
+  box-shadow: 0 6rpx 18rpx rgba(15, 23, 42, 0.04);
+}
+.metric-label {
+  font-size: 22rpx;
+  color: #94a3b8;
+}
+.metric-value {
+  font-size: 30rpx;
+  font-weight: bold;
+  color: #0f172a;
+  display: flex;
+  align-items: baseline;
+  gap: 4rpx;
+}
+.metric-unit {
+  font-size: 20rpx;
+  color: #64748b;
+  font-weight: 500;
+  margin-left: 2rpx;
+}
+
+/* ============ 通用 Section Card ============ */
+.card {
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+  box-shadow: 0 8rpx 24rpx rgba(15, 23, 42, 0.04);
+}
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16rpx;
+}
+.section-title {
+  font-size: 28rpx;
+  font-weight: bold;
+  color: #1f2937;
+}
+.section-tip {
+  font-size: 22rpx;
+  color: #94a3b8;
+}
+
+/* 加热膜 */
+.temp-row {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 12rpx;
+}
+.temp-pill {
+  flex: 1;
+  background: #f0f9ff;
+  border-radius: 16rpx;
+  padding: 18rpx 22rpx;
+  display: flex;
+  flex-direction: column;
+}
+.temp-pill-label {
+  font-size: 22rpx;
+  color: #64748b;
+}
+.temp-pill-value {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #1d4ed8;
+  margin-top: 6rpx;
+}
+.cell-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10rpx;
+}
+.cell-temp-item {
+  background: #fef3c7;
+  border-radius: 14rpx;
+  padding: 10rpx 14rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cti-idx {
+  font-size: 22rpx;
+  color: #92400e;
+}
+.cti-val {
+  font-size: 24rpx;
+  color: #b45309;
+  font-weight: bold;
+}
+
+/* 单体电压柱状图 */
+.voltage-bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: 6rpx;
+  padding: 12rpx 0;
+  height: 280rpx;
+  overflow-x: auto;
+}
+.vbar-item {
+  flex: 1;
+  min-width: 60rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+}
+.vbar-track {
+  flex: 1;
+  width: 28rpx;
+  background: #f1f5f9;
+  border-radius: 14rpx;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+.vbar-fill {
+  width: 100%;
+  background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+  border-radius: 14rpx;
+  transition: height 0.5s ease;
+}
+.vbar-fill.is-max {
+  background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
+}
+.vbar-fill.is-min {
+  background: linear-gradient(180deg, #fca5a5 0%, #ef4444 100%);
+}
+.vbar-mv {
+  font-size: 20rpx;
+  color: #475569;
+  margin-top: 8rpx;
+  font-weight: 500;
+}
+.vbar-mv.is-max { color: #d97706; font-weight: bold; }
+.vbar-mv.is-min { color: #dc2626; font-weight: bold; }
+.vbar-idx {
+  font-size: 18rpx;
+  color: #94a3b8;
+  margin-top: 2rpx;
+}
+
+/* MOS */
+.mos-row {
+  display: flex;
+  gap: 16rpx;
+}
+.mos-pill {
+  flex: 1;
+  background: #f8fafc;
+  border-radius: 16rpx;
+  padding: 16rpx 22rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1rpx solid #e2e8f0;
+}
+.mos-label {
+  font-size: 24rpx;
+  color: #475569;
+}
+.mos-value {
+  font-size: 26rpx;
+  font-weight: bold;
+}
+.mos-on {
+  color: #10b981;
+}
+.mos-off {
+  color: #ef4444;
+}
+
+/* ============ 设备详细信息 ============ */
+.detail-card .info-row {
+  display: flex;
+  align-items: center;
+  padding: 16rpx 0;
+  border-bottom: 1rpx dashed #f1f5f9;
+}
+.detail-card .info-row:last-child { border-bottom: none; }
+.ir-key {
+  width: 180rpx;
+  font-size: 24rpx;
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+.ir-val {
+  flex: 1;
+  font-size: 26rpx;
+  color: #1f2937;
+  font-weight: 500;
+  word-break: break-all;
+}

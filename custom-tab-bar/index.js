@@ -10,7 +10,7 @@ Component({
       iconPath: "/images/icons/desk.png",
       selectedIconPath: "/images/icons/desk.png"
     }, {
-      pagePath: "/pages/client/index/index",
+      pagePath: "/pages/client/remote/remote",
       text: "遥控器",
       iconPath: "/images/icons/remote.png",
       selectedIconPath: "/images/icons/remote.png"

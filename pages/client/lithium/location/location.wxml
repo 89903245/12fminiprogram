@@ -1,0 +1,96 @@
+<!--pages/client/lithium/location/location.wxml-->
+<view class="loc-page">
+
+  <!-- 顶部信息条 -->
+  <view class="top-bar">
+    <view class="top-info">
+      <text class="top-title">{{name}}</text>
+      <view class="top-meta">
+        <view class="dot {{hasDeviceLocation ? 'on' : 'off'}}"></view>
+        <text class="meta-text">{{hasDeviceLocation ? '设备位置已上报' : '设备暂无位置'}}</text>
+        <text wx:if="{{distanceText !== '--'}}" class="meta-sep">·</text>
+        <text wx:if="{{distanceText !== '--'}}" class="meta-text">距离我 {{distanceText}}</text>
+      </view>
+    </view>
+    <view class="refresh-btn" bindtap="onRefresh">
+      <text class="refresh-icon">↻</text>
+    </view>
+  </view>
+
+  <!-- 地图卡片 -->
+  <view class="map-card" wx:if="{{!loading}}">
+    <map
+      id="lithiumLocationMap"
+      class="map"
+      latitude="{{mapCenter.latitude}}"
+      longitude="{{mapCenter.longitude}}"
+      scale="{{mapScale}}"
+      markers="{{markers}}"
+      polyline="{{polyline}}"
+      show-location="{{true}}"
+      enable-3D="{{false}}"
+      enable-scroll="{{true}}"
+      enable-zoom="{{true}}"
+    />
+
+    <!-- 浮动操作按钮 -->
+    <view class="float-actions">
+      <view class="float-btn" bindtap="onRecenterMy">
+        <text>📍</text>
+        <text class="fb-text">我的位置</text>
+      </view>
+      <view class="float-btn" bindtap="onRecenterDevice">
+        <text>🔋</text>
+        <text class="fb-text">设备位置</text>
+      </view>
+    </view>
+
+    <!-- 来源切换（GPS/LBS） -->
+    <view class="source-switch" wx:if="{{deviceGps && deviceLbs}}">
+      <view class="src-btn {{deviceLocation.source === 'gps' ? 'active' : ''}}" bindtap="switchToGps">GPS</view>
+      <view class="src-btn {{deviceLocation.source === 'lbs' ? 'active' : ''}}" bindtap="switchToLbs">基站</view>
+    </view>
+  </view>
+
+  <view class="loading-block" wx:else>
+    <text>加载中...</text>
+  </view>
+
+  <!-- 设备位置详情 -->
+  <view class="info-card" wx:if="{{!loading && hasDeviceLocation}}">
+    <view class="info-head">
+      <text class="info-title">设备位置详情</text>
+      <view class="primary-btn" bindtap="onNavigateToDevice">导航过去</view>
+    </view>
+
+    <view class="info-row" wx:if="{{deviceGps}}">
+      <view class="row-key">
+        <view class="src-tag tag-gps">GPS</view>
+      </view>
+      <view class="row-val">
+        <text class="row-coord">{{deviceGps.latitude}}, {{deviceGps.longitude}}</text>
+        <text class="row-time">{{deviceGps.timeText}}</text>
+      </view>
+    </view>
+
+    <view class="info-row" wx:if="{{deviceLbs}}">
+      <view class="row-key">
+        <view class="src-tag tag-lbs">基站</view>
+      </view>
+      <view class="row-val">
+        <text class="row-coord">{{deviceLbs.latitude}}, {{deviceLbs.longitude}}</text>
+        <text class="row-time">{{deviceLbs.timeText}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="info-card empty" wx:if="{{!loading && !hasDeviceLocation}}">
+    <text class="empty-title">设备暂无位置信息</text>
+    <text class="empty-desc">设备未上报 GPS 与基站定位，请稍后再试</text>
+  </view>
+
+  <view class="info-card warn" wx:if="{{locateMyError}}">
+    <text class="warn-title">⚠ 我的位置定位失败</text>
+    <text class="warn-desc">{{locateMyError}}，仅显示设备位置</text>
+  </view>
+</view>

@@ -207,7 +207,7 @@ Page({
 
     goToMain() {
         wx.reLaunch({
-            url: '/pages/client/index/index'
+            url: '/pages/client/remote/remote'
         });
     }
 })

@@ -220,7 +220,7 @@ Page({
               });
             } else {
               wx.switchTab({
-                url: '/pages/client/index/index'
+                url: '/pages/client/remote/remote'
               });
             }
           }

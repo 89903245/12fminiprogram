@@ -1,6 +1,7 @@
 // pages/client/activate/activate.js
 const app = getApp();
 const deviceApi = require('../../../utils/deviceApi.js');
+const bmsApi = require('../../../utils/bmsApi.js');
 const repairApi = require('../../../utils/repairApi.js');
 const { getSafeLocation, getActivationAddress } = require('../../../utils/location.js');
 
@@ -15,6 +16,14 @@ Page({
       finishImages: []
     },
 
+    // 锂电额外字段（绑定时可选，对应 BatteryBindBo）
+    bmsForm: {
+      vehiclePlate: '',
+      vehicleVin: '',
+      vehicleModel: '',
+      remark: ''
+    },
+
     // 状态
     canSubmit: false,
     isSubmitting: false,
@@ -22,7 +31,12 @@ Page({
     snError: '',
     showPasswordModal: false,
     inputPassword: '',
-    passwordFocus: false
+    passwordFocus: false,
+
+    // 设备类型: 'ac' 空调 | 'bms' 锂电
+    deviceType: 'ac',
+    deviceTypeText: '空调',
+    connectionType: '4g'
   },
 
   // 调试日志（默认关闭，避免与轮询/状态日志混杂）
@@ -39,8 +53,30 @@ Page({
     else console.log(`[安装激活] ${event}`);
   },
 
-  onLoad() {
+  onLoad(options) {
+    const dt = (options && options.deviceType) ? String(options.deviceType).toLowerCase() : 'ac';
+    const deviceType = (dt === 'bms' || dt === 'lithium' || dt === 'lidian') ? 'bms' : 'ac';
+    const deviceTypeText = deviceType === 'bms' ? '锂电' : '空调';
+    const connectionType = (options && options.connectionType) ? String(options.connectionType).toLowerCase() : '4g';
+    this.setData({ deviceType, deviceTypeText, connectionType });
+    try {
+      wx.setNavigationBarTitle({ title: `${deviceTypeText}-4G激活` });
+    } catch (e) { /* ignore */ }
     this.initPage();
+  },
+
+  // ============ 锂电额外字段输入处理 ============
+  onBmsVehiclePlateInput(e) {
+    this.setData({ 'bmsForm.vehiclePlate': e.detail.value });
+  },
+  onBmsVehicleVinInput(e) {
+    this.setData({ 'bmsForm.vehicleVin': e.detail.value });
+  },
+  onBmsVehicleModelInput(e) {
+    this.setData({ 'bmsForm.vehicleModel': e.detail.value });
+  },
+  onBmsRemarkInput(e) {
+    this.setData({ 'bmsForm.remark': e.detail.value });
   },
 
   initPage() {
@@ -212,12 +248,22 @@ Page({
 
   // 验证表单
   checkCanSubmit() {
-    const { formData } = this.data;
-    const snRegex = /^\d{6}MO\d{14}$/;
+    const { formData, deviceType } = this.data;
     const sn = formData.productCode.trim();
 
-    const isSnValid = !sn || snRegex.test(sn);
+    if (deviceType === 'bms') {
+      // 锂电：SN 格式由第三方平台校验，前端只做基础长度判断
+      const isSnValid = !sn || /^[A-Za-z0-9]{8,32}$/.test(sn);
+      this.setData({
+        snError: isSnValid ? '' : 'SN 格式错误：仅支持 8~32 位英文/数字',
+        canSubmit: /^[A-Za-z0-9]{8,32}$/.test(sn)
+      });
+      return;
+    }
 
+    // 空调：原 6 位数字 + MO + 14 位数字
+    const snRegex = /^\d{6}MO\d{14}$/;
+    const isSnValid = !sn || snRegex.test(sn);
     this.setData({
       snError: isSnValid ? '' : '格式错误: 6位数字+MO+14位数字',
       canSubmit: snRegex.test(sn)
@@ -270,8 +316,20 @@ Page({
 
   // 提交表单准备阶段
   async startSubmit() {
-    const snRegex = /^\d{6}MO\d{14}$/;
     const sn = this.data.formData.productCode.trim();
+
+    // 锂电：不需要密码 / 旧设备检测，直接进入绑定流程
+    if (this.data.deviceType === 'bms') {
+      if (!/^[A-Za-z0-9]{8,32}$/.test(sn)) {
+        wx.showToast({ title: 'SN 格式错误', icon: 'none', duration: 3000 });
+        return;
+      }
+      this.confirmActivation();
+      return;
+    }
+
+    // 空调原有流程
+    const snRegex = /^\d{6}MO\d{14}$/;
     if (!snRegex.test(sn)) {
       wx.showToast({ title: 'SN码格式错误，应为6位数字+MO+14位数字', icon: 'none', duration: 3000 });
       return;
@@ -310,6 +368,47 @@ Page({
 
   // 确认激活执行
   async confirmActivation() {
+    const isBms = this.data.deviceType === 'bms';
+
+    // ============ 锂电分支：仅 SN + 可选车辆字段，无密码/无定位 ============
+    if (isBms) {
+      const sn = this.data.formData.productCode.trim();
+      if (!sn) {
+        wx.showToast({ title: '请输入 SN', icon: 'none' });
+        return;
+      }
+      this.setData({ isSubmitting: true });
+      wx.showLoading({ title: '正在绑定...' });
+      try {
+        const { vehiclePlate, vehicleVin, vehicleModel, remark } = this.data.bmsForm;
+        const result = await bmsApi.bindBmsDevice(sn, {
+          vehiclePlate: vehiclePlate.trim(),
+          vehicleVin: vehicleVin.trim(),
+          vehicleModel: vehicleModel.trim(),
+          remark: remark.trim()
+        });
+        this._dlog('bms bind result', result);
+        wx.hideLoading();
+        if (result && result.code === 200) {
+          wx.setStorageSync('selectedDeviceImei', sn);
+          wx.showToast({ title: '绑定成功', icon: 'success', duration: 1800 });
+          setTimeout(() => {
+            wx.reLaunch({ url: '/pages/client/remote/remote' });
+          }, 1800);
+        } else {
+          throw new Error((result && (result.msg || result.message)) || '绑定失败');
+        }
+      } catch (e) {
+        console.error('[锂电激活] 失败:', e);
+        wx.hideLoading();
+        wx.showToast({ title: e.message || '绑定失败', icon: 'none', duration: 2500 });
+      } finally {
+        this.setData({ isSubmitting: false });
+      }
+      return;
+    }
+
+    // ============ 空调原有分支：保持不变 ============
     const { isOldDevice, inputPassword } = this.data;
     let password = inputPassword.trim();
 
@@ -319,7 +418,7 @@ Page({
         return;
       }
     } else {
-      password = ''; // 老设备不需要输入密码，传空
+      password = '';
     }
 
     this.setData({ isSubmitting: true });
@@ -328,7 +427,6 @@ Page({
 
     try {
       const sn = this.data.formData.productCode;
-      // 强制要求定位：未授权/获取失败则不允许继续绑定
       let addr = null;
       try {
         addr = await getActivationAddress();
@@ -346,9 +444,7 @@ Page({
             cancelText: '取消',
             success: (res) => {
               if (res.confirm) {
-                wx.openSetting({
-                  success: () => resolve()
-                });
+                wx.openSetting({ success: () => resolve() });
               } else {
                 resolve();
               }
@@ -370,50 +466,32 @@ Page({
       };
 
       const body = { sn };
-      // 老设备保持兼容：不传 password（而不是传空字符串）
       if (password) body.password = password;
       body.location = location;
-
-      const result = await app.apiRequest("/pro/banding/bind", "POST", body);
+      const result = await app.apiRequest('/pro/banding/bind', 'POST', body);
       this._dlog('bind result', result);
 
       if (result && (result.code === 200 || result.code === 0)) {
         wx.hideLoading();
-        wx.showToast({
-          title: '激活成功',
-          icon: 'success',
-          duration: 2000
-        });
-
-        // 直接连接刚激活的设备：将其设为当前选中设备
+        wx.showToast({ title: '激活成功', icon: 'success', duration: 2000 });
         wx.setStorageSync('selectedDeviceImei', this.data.formData.productCode);
-
-        // 激活成功后向设备发送解锁指令 Lock:1
         try {
-          const sn = this.data.formData.productCode;
-          this._dlog('send unlock lock=1', { sn });
-          const lockRes = await deviceApi.setDeviceDesiredProperty(sn, { lock: 1 });
+          const sn2 = this.data.formData.productCode;
+          this._dlog('send unlock lock=1', { sn: sn2 });
+          const lockRes = await deviceApi.setDeviceDesiredProperty(sn2, { lock: 1 });
           this._dlog('unlock result', lockRes);
         } catch (lockErr) {
           console.error('[激活] 解锁指令发送失败（不影响激活结果）:', lockErr);
         }
-
-        // 延迟返回上一页
         setTimeout(() => {
-          wx.reLaunch({
-            url: '/pages/client/index/index',
-          })
+          wx.reLaunch({ url: '/pages/client/remote/remote' });
         }, 2000);
       } else {
         throw new Error(result && (result.msg || result.message) ? (result.msg || result.message) : '激活失败');
       }
-
     } catch (error) {
       console.error('激活失败:', error);
-      wx.showToast({
-        title: error.message || '服务器连接失败',
-        icon: 'none'
-      });
+      wx.showToast({ title: error.message || '服务器连接失败', icon: 'none' });
     } finally {
       this.setData({ isSubmitting: false });
     }

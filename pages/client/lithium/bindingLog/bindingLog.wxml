@@ -1,0 +1,60 @@
+<!--pages/client/lithium/bindingLog/bindingLog.wxml-->
+<view class="log-page">
+  <view class="page-header">
+    <view class="header-info">
+      <text class="header-title">绑定记录</text>
+      <text class="header-sub">共 {{total}} 条 · 按时间倒序</text>
+    </view>
+    <view class="header-tag tag-primary">
+      <text>🔗</text>
+    </view>
+  </view>
+
+  <!-- 列表 -->
+  <view class="log-list" wx:if="{{list.length > 0}}">
+    <view class="log-item" wx:for="{{list}}" wx:key="logId">
+      <view class="item-head">
+        <view class="action-badge theme-{{item.actionTheme}}">{{item.actionText}}</view>
+        <text class="item-time">{{item.createTimeText}}</text>
+      </view>
+
+      <view class="item-row">
+        <text class="row-label">设备 SN</text>
+        <text class="row-value sn-mono">{{item.sn || '--'}}</text>
+      </view>
+
+      <view class="item-row" wx:if="{{item.operatorUserId}}">
+        <text class="row-label">操作人</text>
+        <text class="row-value">{{item.operatorUserId}}</text>
+      </view>
+
+      <view class="item-row" wx:if="{{item.vehiclePlate}}">
+        <text class="row-label">车牌</text>
+        <text class="row-value">{{item.vehiclePlate}}</text>
+      </view>
+
+      <view class="item-row" wx:if="{{item.remark}}">
+        <text class="row-label">备注</text>
+        <text class="row-value remark-val">{{item.remark}}</text>
+      </view>
+    </view>
+
+    <view class="footer-tip">
+      <text wx:if="{{loading}}">加载中...</text>
+      <text wx:elif="{{hasMore}}">上拉加载更多</text>
+      <text wx:else>— 已经到底了 —</text>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="empty-block" wx:elif="{{initialLoaded}}">
+    <text class="empty-icon">📭</text>
+    <text class="empty-title">暂无绑定记录</text>
+    <text class="empty-desc">绑定 / 解绑设备后，记录会在这里显示</text>
+  </view>
+
+  <!-- 初次加载占位 -->
+  <view class="empty-block" wx:else>
+    <text class="empty-title">加载中...</text>
+  </view>
+</view>

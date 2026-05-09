@@ -1,0 +1,154 @@
+/* pages/client/lithium/bindingLog/bindingLog.wxss */
+.log-page {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #ecfdf5 0%, #f5f5f5 320rpx);
+  padding: 20rpx 24rpx 60rpx;
+  box-sizing: border-box;
+}
+
+/* ============ 顶部 ============ */
+.page-header {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 28rpx 24rpx;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20rpx;
+  box-shadow: 0 8rpx 24rpx rgba(15, 23, 42, 0.04);
+}
+.header-info { display: flex; flex-direction: column; gap: 6rpx; }
+.header-title {
+  font-size: 36rpx;
+  font-weight: bold;
+  color: #1f2937;
+}
+.header-sub {
+  font-size: 24rpx;
+  color: #94a3b8;
+}
+.header-tag {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40rpx;
+}
+.header-tag.tag-primary {
+  background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+}
+
+/* ============ 列表 ============ */
+.log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+.log-item {
+  background: #ffffff;
+  border-radius: 20rpx;
+  padding: 22rpx 24rpx;
+  box-shadow: 0 6rpx 18rpx rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4rpx;
+}
+
+/* action 徽章 */
+.action-badge {
+  padding: 8rpx 22rpx;
+  border-radius: 12rpx;
+  font-size: 24rpx;
+  font-weight: bold;
+}
+.action-badge.theme-primary {
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+}
+.action-badge.theme-warn {
+  background: rgba(239, 68, 68, 0.10);
+  color: #dc2626;
+}
+.action-badge.theme-info {
+  background: rgba(59, 130, 246, 0.12);
+  color: #2563eb;
+}
+.action-badge.theme-muted {
+  background: rgba(100, 116, 139, 0.12);
+  color: #475569;
+}
+
+.item-time {
+  font-size: 22rpx;
+  color: #94a3b8;
+  font-family: 'Courier New', monospace;
+}
+
+.item-row {
+  display: flex;
+  align-items: flex-start;
+  font-size: 26rpx;
+  gap: 12rpx;
+}
+.row-label {
+  width: 130rpx;
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+.row-value {
+  flex: 1;
+  color: #1f2937;
+  word-break: break-all;
+}
+.sn-mono {
+  font-family: 'Courier New', monospace;
+  font-weight: 500;
+}
+.remark-val {
+  color: #475569;
+  font-style: italic;
+}
+
+.footer-tip {
+  text-align: center;
+  font-size: 24rpx;
+  color: #94a3b8;
+  padding: 30rpx 0 10rpx;
+}
+
+/* ============ 空状态 ============ */
+.empty-block {
+  margin-top: 120rpx;
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 80rpx 40rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16rpx;
+  box-shadow: 0 6rpx 20rpx rgba(15, 23, 42, 0.04);
+}
+.empty-icon {
+  font-size: 80rpx;
+  margin-bottom: 8rpx;
+}
+.empty-title {
+  font-size: 30rpx;
+  font-weight: bold;
+  color: #1f2937;
+}
+.empty-desc {
+  font-size: 24rpx;
+  color: #94a3b8;
+  text-align: center;
+  line-height: 1.6;
+}

@@ -1,0 +1,110 @@
+<!--pages/client/remote/remote.wxml-->
+<view class="remote-page" bindtap="closeAllDropdowns">
+  <!-- 顶部栏 -->
+  <view class="page-header">
+    <view class="header-title">
+      <text class="title-text">我的遥控</text>
+      <text class="title-sub">点击设备进入控制 · 共 {{devices.length}} 台</text>
+    </view>
+
+    <!-- 顶部右上角"连接方式" -->
+    <view class="header-action menu-trigger" catchtap="toggleAddDeviceDropdown">
+      <view class="action-btn">
+        <image class="action-icon" src="/images/icons/wirelessconnect.png" mode="aspectFit"></image>
+      </view>
+      <text class="action-label">连接方式</text>
+
+      <view class="expand-menu connect-menu {{showAddDeviceDropdown ? 'show' : ''}}">
+        <view class="expand-item left-text" catchtap="onClick4G" style="--i:1">
+          <text class="expand-text">4G连接</text>
+          <view class="expand-btn-circle">
+            <image src="/images/icons/4g.png" mode="aspectFit"></image>
+          </view>
+        </view>
+        <view class="expand-item left-text" catchtap="onClickBluetooth" style="--i:2">
+          <text class="expand-text">蓝牙连接</text>
+          <view class="expand-btn-circle">
+            <image src="/images/icons/bluetooth.png" mode="aspectFit"></image>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 未登录提示 -->
+  <block wx:if="{{!hasUserInfo}}">
+    <view class="empty-block" catchtap="noOp">
+      <image class="empty-img" src="/images/logo.png" mode="aspectFit"></image>
+      <text class="empty-title">尚未登录</text>
+      <text class="empty-desc">请先登录后再使用遥控功能</text>
+      <button class="empty-btn" bindtap="onGoLogin">去登录</button>
+    </view>
+  </block>
+
+  <!-- 已登录但无设备 -->
+  <block wx:elif="{{devices.length === 0}}">
+    <view class="empty-block" catchtap="noOp">
+      <image class="empty-img" src="/images/logo.png" mode="aspectFit"></image>
+      <text class="empty-title">还没有可遥控的设备</text>
+      <text class="empty-desc">点击右上角"连接方式"添加 4G 或蓝牙设备</text>
+    </view>
+  </block>
+
+  <!-- 设备网格 -->
+  <view wx:else class="device-grid" catchtap="noOp">
+    <view
+      wx:for="{{devices}}"
+      wx:key="key"
+      class="device-card type-{{item.deviceType}} conn-{{item.connectionType}}"
+      bindtap="onSelectDevice"
+      data-key="{{item.key}}"
+    >
+      <!-- 删除按钮 -->
+      <view class="card-delete" catchtap="onUnpairDevice" data-key="{{item.key}}">
+        <text class="del-icon">×</text>
+      </view>
+
+      <!-- 类型图标（左上） -->
+      <view class="card-type-badge">
+        <text class="type-text">{{item.deviceType === 'aircon' ? '空调' : '锂电'}}</text>
+      </view>
+
+      <!-- 主图标 -->
+      <view class="card-icon-wrap">
+        <block wx:if="{{item.deviceType === 'aircon'}}">
+          <image class="card-icon" src="/images/icons/cold.png" mode="aspectFit"></image>
+        </block>
+        <block wx:else>
+          <image class="card-icon" src="/images/icons/4g.png" mode="aspectFit" style="opacity:0"></image>
+          <view class="lithium-icon">
+            <view class="lithium-cap"></view>
+            <view class="lithium-body">
+              <view class="lithium-fill"></view>
+            </view>
+          </view>
+        </block>
+      </view>
+
+      <!-- 信息 -->
+      <view class="card-info">
+        <text class="card-name">{{item.name}}</text>
+        <text class="card-sn">{{item.sn || '--'}}</text>
+      </view>
+
+      <!-- 连接方式（底部） -->
+      <view class="card-conn-row">
+        <view class="conn-pill is-{{item.connectionType}}">
+          <block wx:if="{{item.connectionType === 'bluetooth'}}">
+            <image class="conn-icon" src="/images/icons/bluetooth.png" mode="aspectFit"></image>
+            <text class="conn-text">蓝牙</text>
+          </block>
+          <block wx:else>
+            <image class="conn-icon" src="/images/icons/4g.png" mode="aspectFit"></image>
+            <text class="conn-text">4G</text>
+          </block>
+        </view>
+        <view class="card-arrow">›</view>
+      </view>
+    </view>
+  </view>
+</view>

@@ -4,9 +4,10 @@
   <view class="header-section">
     <view class="header-bg"></view>
       <view class="header-content">
-        <view class="header-title">激活您的产品</view>
+        <view class="header-title">{{deviceType === 'bms' ? '绑定锂电设备' : '激活您的产品'}}</view>
         <view class="header-desc">
-          <text wx:if="{{connectionType === '4g'}}">扫描/输入机器码以激活4G远程遥控</text>
+          <text wx:if="{{deviceType === 'bms'}}">扫描/输入电池 SN 即可绑定 4G 远程控制</text>
+          <text wx:elif="{{connectionType === '4g'}}">扫描/输入机器码以激活4G远程遥控</text>
           <text wx:else>扫描/输入机器码以激活蓝牙控制</text>
         </view>
       </view>
@@ -22,14 +23,14 @@
       <!-- 产品码 -->
       <view class="form-group {{snError ? 'group-error' : ''}}">
         <view class="form-label">
-          <text>产品序列号</text>
+          <text>{{deviceType === 'bms' ? '电池 SN' : '产品序列号'}}</text>
           <text class="required-mark">*</text>
         </view>
         <view class="code-input-wrap">
           <input 
             class="form-input code-input" 
             type="text" 
-            placeholder="请输入S/N码或扫描二维码" 
+            placeholder="{{deviceType === 'bms' ? '请输入电池 SN 或扫码' : '请输入S/N码或扫描二维码'}}" 
             placeholder-class="input-placeholder"
             value="{{formData.productCode}}" 
             bindinput="onProductCodeInput"
@@ -42,6 +43,39 @@
       </view>
     </view>
 
+    <!-- 锂电：可选车辆信息 -->
+    <view class="form-card" wx:if="{{deviceType === 'bms'}}">
+      <view class="card-title">车辆信息（选填）</view>
+
+      <view class="form-group">
+        <view class="form-label"><text>车牌号</text></view>
+        <input class="form-input" type="text" placeholder="如：粤A12345"
+          placeholder-class="input-placeholder"
+          value="{{bmsForm.vehiclePlate}}" bindinput="onBmsVehiclePlateInput" />
+      </view>
+
+      <view class="form-group">
+        <view class="form-label"><text>车架号 VIN</text></view>
+        <input class="form-input" type="text" placeholder="选填"
+          placeholder-class="input-placeholder"
+          value="{{bmsForm.vehicleVin}}" bindinput="onBmsVehicleVinInput" />
+      </view>
+
+      <view class="form-group">
+        <view class="form-label"><text>车型</text></view>
+        <input class="form-input" type="text" placeholder="选填"
+          placeholder-class="input-placeholder"
+          value="{{bmsForm.vehicleModel}}" bindinput="onBmsVehicleModelInput" />
+      </view>
+
+      <view class="form-group">
+        <view class="form-label"><text>备注</text></view>
+        <input class="form-input" type="text" placeholder="如：2 号车的电池"
+          placeholder-class="input-placeholder"
+          value="{{bmsForm.remark}}" bindinput="onBmsRemarkInput" />
+      </view>
+    </view>
+
 
     <!-- 提交按钮 -->
     <view class="submit-area">
@@ -51,20 +85,23 @@
         bindtap="onSubmit"
         disabled="{{isSubmitting || isVerifying || (!canSubmit && !locationVerified)}}"
       >
-        <block wx:if="{{connectionType === '4g'}}">{{isSubmitting ? '提交中...' : '确认激活'}}</block>
+        <block wx:if="{{deviceType === 'bms'}}">{{isSubmitting ? '绑定中...' : '确认绑定'}}</block>
+        <block wx:elif="{{connectionType === '4g'}}">{{isSubmitting ? '提交中...' : '确认激活'}}</block>
         <block wx:elif="{{connectionType === 'bluetooth'}}">
           {{isVerifying ? '验证中...' : (locationVerified ? '去连接蓝牙' : '确认激活')}}
         </block>
         <block wx:else>{{isSubmitting ? '提交中...' : '确认激活'}}</block>
       </button>
       <view 
+        wx:if="{{deviceType !== 'bms'}}"
         class="link-add4g" 
         bindtap="onAdd4GModule"
       >
         机器不带有4g,后期手动加装
       </view>
       <view class="agreement-tips">
-        <text wx:if="{{connectionType === 'bluetooth'}}">激活前将验证您的地理位置</text>
+        <text wx:if="{{deviceType === 'bms'}}">SN 由电池厂家提供，绑定后即可在锂电控制页操作</text>
+        <text wx:elif="{{connectionType === 'bluetooth'}}">激活前将验证您的地理位置</text>
       </view>
     </view>
 

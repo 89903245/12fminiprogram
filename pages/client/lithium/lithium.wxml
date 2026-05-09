@@ -1,0 +1,179 @@
+<!--pages/client/lithium/lithium.wxml-->
+<view class="lithium-page {{online ? 'is-online' : 'is-offline'}}">
+
+  <!-- 顶部信息卡片 -->
+  <view class="header-card">
+    <view class="header-info">
+      <text class="device-name">{{name || '锂电控制'}}</text>
+      <text class="device-sn">SN: {{info.sn || '--'}}</text>
+      <view class="status-row">
+        <text class="status-badge {{info.activeTime && info.activeTime !== '--' ? 'active' : ''}}">{{info.activeTime && info.activeTime !== '--' ? '已激活' : '未激活'}}</text>
+        <text class="update-time">更新时间: {{info.updatedAt}}</text>
+      </view>
+    </view>
+    <view class="refresh-btn" bindtap="onRefresh">
+      <text class="refresh-icon">↻</text>
+    </view>
+  </view>
+
+  <!-- 故障告警 -->
+  <view class="error-banner" wx:if="{{info.hasError}}">
+    <text class="err-icon">!</text>
+    <view class="err-content">
+      <text class="err-title">设备告警</text>
+      <text class="err-code">告警码：{{info.err}}</text>
+    </view>
+  </view>
+
+  <!-- 主卡片：SOC + 关键参数 -->
+  <view class="hero-card">
+    <view class="hero-left">
+      <view class="battery-shape">
+        <view class="batt-cap"></view>
+        <view class="batt-body">
+          <view class="batt-fill" style="height: {{info.soc || 0}}%"></view>
+          <view class="batt-soc-label">
+            <text class="soc-num">{{info.soc != null ? info.soc : '--'}}</text>
+            <text class="soc-unit">%</text>
+          </view>
+        </view>
+      </view>
+      <text class="soh-text">SOH {{info.soh != null ? info.soh : '--'}}%</text>
+    </view>
+
+    <view class="hero-right">
+      <view class="hero-item">
+        <text class="hero-label">总电压</text>
+        <view class="hero-value-row">
+          <text class="hero-value">{{info.gv}}</text>
+          <text class="hero-unit">V</text>
+        </view>
+      </view>
+
+      <view class="hero-item">
+        <text class="hero-label">总电流</text>
+        <view class="hero-value-row">
+          <text class="current-arrow {{info.gcDirection}}">
+            {{info.gcDirection === 'charge' ? '↑' : (info.gcDirection === 'discharge' ? '↓' : '·')}}
+          </text>
+          <text class="hero-value {{info.gcDirection}}">{{info.gcAbs}}</text>
+          <text class="hero-unit">A</text>
+        </view>
+        <text class="hero-sub">
+          {{info.gcDirection === 'charge' ? '充电中' : (info.gcDirection === 'discharge' ? '放电中' : '空闲')}}
+        </text>
+      </view>
+
+      <view class="hero-item">
+        <text class="hero-label">额定容量</text>
+        <view class="hero-value-row">
+          <text class="hero-value">{{info.rateCap}}</text>
+          <text class="hero-unit">AH</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 控制按钮区 -->
+  <view class="control-card">
+    <text class="ctrl-title">控制操作</text>
+    
+    <!-- 开关列表 -->
+    <view class="switch-list">
+      <view class="switch-item">
+        <view class="switch-label-wrap">
+          <text class="switch-label">加热</text>
+          <text wx:if="{{!isHeating && isSleeping}}" class="switch-tag warn">休眠中</text>
+          <text wx:elif="{{!isHeating && heatOnDisabled}}" class="switch-tag warn">条件不满足</text>
+        </view>
+        <switch
+          checked="{{isHeating}}"
+          disabled="{{!isHeating && (isSleeping || heatOnDisabled)}}"
+          bindchange="onToggleHeat"
+          color="#10b981"/>
+      </view>
+      <view wx:if="{{!isHeating && isSleeping}}" class="guard-tip">
+        <text class="guard-icon">⚠</text>
+        <text class="guard-text">设备休眠中，请先关闭休眠后再开启加热</text>
+      </view>
+      <view wx:elif="{{!isHeating && heatOnDisabled}}" class="guard-tip">
+        <text class="guard-icon">⚠</text>
+        <text class="guard-text">{{heatOnReason}}</text>
+      </view>
+
+      <view class="switch-item">
+        <text class="switch-label">休眠</text>
+        <switch checked="{{isSleeping}}" bindchange="onToggleSleep" color="#10b981"/>
+      </view>
+      <view class="switch-item">
+        <text class="switch-label">智能充电</text>
+        <switch checked="{{isSmartCharging}}" bindchange="onToggleSmartCharge" color="#10b981"/>
+      </view>
+    </view>
+
+    <!-- 操作按钮 -->
+    <view class="action-row">
+      <button
+        class="action-btn {{(forceStartDisabled || isSleeping) ? 'is-disabled' : ''}}"
+        bindtap="onForceStart">⚡ 强启</button>
+      <button class="action-btn" bindtap="onBookHeat">⏰ 预约加热</button>
+      <button class="action-btn detail-btn" bindtap="onGoDetail">📊 设备详情</button>
+    </view>
+    <view wx:if="{{isSleeping}}" class="guard-tip">
+      <text class="guard-icon">⚠</text>
+      <text class="guard-text">设备休眠中，强启不可用，请先关闭休眠</text>
+    </view>
+    <view wx:elif="{{forceStartDisabled}}" class="guard-tip">
+      <text class="guard-icon">⚠</text>
+      <text class="guard-text">强启条件未满足：{{forceStartReason}}</text>
+    </view>
+  </view>
+
+  <!-- 底部功能入口 -->
+  <view class="function-card">
+    <view class="func-item" bindtap="onGoLog">
+      <view class="func-icon-wrap log">
+        <text class="func-icon">📝</text>
+      </view>
+      <text class="func-text">工作日志</text>
+    </view>
+    <view class="func-item" bindtap="onGoLocation">
+      <view class="func-icon-wrap location">
+        <text class="func-icon">📍</text>
+      </view>
+      <text class="func-text">我的位置</text>
+    </view>
+    <view class="func-item" bindtap="onGoList">
+      <view class="func-icon-wrap list">
+        <text class="func-icon">🔋</text>
+      </view>
+      <text class="func-text">电池列表</text>
+    </view>
+    <view class="func-item" bindtap="onGoRecord">
+      <view class="func-icon-wrap record">
+        <text class="func-icon">🔗</text>
+      </view>
+      <text class="func-text">绑定记录</text>
+    </view>
+  </view>
+
+  <!-- 预约加热弹窗 -->
+  <view wx:if="{{showBookHeatModal}}" class="bh-overlay" catchtap="closeBookHeat">
+    <view class="bh-modal" catchtap="noOp">
+      <text class="bh-title">预约加热</text>
+      <text class="bh-tip">设置多少分钟后开始加热</text>
+      <view class="bh-display">{{bookHeatMinutes}} 分钟</view>
+      <view class="bh-controls">
+        <view class="bh-step" bindtap="changeBookMinutes" data-delta="-10">−10</view>
+        <view class="bh-step" bindtap="changeBookMinutes" data-delta="-5">−5</view>
+        <view class="bh-step" bindtap="changeBookMinutes" data-delta="5">+5</view>
+        <view class="bh-step" bindtap="changeBookMinutes" data-delta="10">+10</view>
+      </view>
+      <view class="bh-actions">
+        <button class="bh-btn cancel" bindtap="closeBookHeat">取消</button>
+        <button class="bh-btn confirm" bindtap="confirmBookHeat">确定预约</button>
+      </view>
+    </view>
+  </view>
+
+</view>

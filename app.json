@@ -1,8 +1,14 @@
 {
   "pages": [
-    "pages/client/index/index",
+    "pages/client/remote/remote",
     "pages/index",
     "pages/login/login",
+    "pages/client/index/index",
+    "pages/client/lithium/lithium",
+    "pages/client/lithium/detail/detail",
+    "pages/client/lithium/location/location",
+    "pages/client/lithium/bindingLog/bindingLog",
+    "pages/client/lithium/workLog/workLog",
     "pages/client/activate/activate",
     "pages/client/activate/bluetooth-connect",
     "pages/profile/profile",
@@ -52,7 +58,7 @@
         "text": "工作台"
       },
       {
-        "pagePath": "pages/client/index/index",
+        "pagePath": "pages/client/remote/remote",
         "text": "遥控"
       },
       {

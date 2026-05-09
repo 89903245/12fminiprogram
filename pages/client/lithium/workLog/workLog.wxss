@@ -1,0 +1,210 @@
+/* pages/client/lithium/workLog/workLog.wxss */
+.log-page {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #ecfdf5 0%, #f5f5f5 320rpx);
+  padding: 20rpx 24rpx 60rpx;
+  box-sizing: border-box;
+}
+
+/* ============ 顶部 ============ */
+.page-header {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 28rpx 24rpx;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20rpx;
+  box-shadow: 0 8rpx 24rpx rgba(15, 23, 42, 0.04);
+}
+.header-info { display: flex; flex-direction: column; gap: 6rpx; }
+.header-title { font-size: 36rpx; font-weight: bold; color: #1f2937; }
+.header-sub { font-size: 24rpx; color: #94a3b8; }
+.header-tag {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40rpx;
+}
+.header-tag.tag-primary {
+  background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+}
+
+/* ============ 列表 ============ */
+.log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+}
+.log-item {
+  background: #ffffff;
+  border-radius: 20rpx;
+  padding: 22rpx 24rpx 18rpx;
+  box-shadow: 0 6rpx 18rpx rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+  transition: all 0.2s ease;
+}
+.log-item.expanded {
+  background: #fafcff;
+  box-shadow: 0 10rpx 24rpx rgba(15, 23, 42, 0.07);
+}
+.log-item:active { transform: scale(0.99); }
+
+.item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+.left-tag {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  flex: 1;
+  min-width: 0;
+}
+
+/* 类型图标 */
+.api-icon {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32rpx;
+  flex-shrink: 0;
+}
+.api-icon.theme-primary { background: rgba(16, 185, 129, 0.12); }
+.api-icon.theme-info    { background: rgba(59, 130, 246, 0.12); }
+.api-icon.theme-success { background: rgba(34, 197, 94, 0.12); }
+.api-icon.theme-warn    { background: rgba(245, 158, 11, 0.15); }
+.api-icon.theme-muted   { background: rgba(100, 116, 139, 0.12); }
+
+.title-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  flex-wrap: wrap;
+}
+.api-text {
+  font-size: 28rpx;
+  font-weight: bold;
+  color: #1f2937;
+}
+.action-pill {
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 20rpx;
+  padding: 2rpx 12rpx;
+  border-radius: 8rpx;
+  font-weight: 500;
+}
+.item-time {
+  font-size: 22rpx;
+  color: #94a3b8;
+  font-family: 'Courier New', monospace;
+}
+
+/* 状态 */
+.status-pill {
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  font-size: 22rpx;
+  font-weight: bold;
+  flex-shrink: 0;
+}
+.status-pill.ok {
+  background: rgba(16, 185, 129, 0.15);
+  color: #059669;
+}
+.status-pill.fail {
+  background: rgba(239, 68, 68, 0.12);
+  color: #dc2626;
+}
+
+/* 详情行 */
+.item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+  padding-top: 10rpx;
+  border-top: 1rpx dashed #f1f5f9;
+}
+.row-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 12rpx;
+  font-size: 26rpx;
+}
+.rl-label {
+  width: 130rpx;
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+.rl-value {
+  flex: 1;
+  color: #1f2937;
+  word-break: break-all;
+}
+.rl-value.mono {
+  font-family: 'Courier New', monospace;
+  font-size: 24rpx;
+}
+.rl-value.small { font-size: 22rpx; color: #475569; }
+.rl-value.sn-mono { font-family: 'Courier New', monospace; font-weight: 500; }
+.rl-value.err-text { color: #dc2626; }
+
+.expand-hint {
+  text-align: center;
+  font-size: 22rpx;
+  color: #94a3b8;
+  padding-top: 4rpx;
+}
+
+.footer-tip {
+  text-align: center;
+  font-size: 24rpx;
+  color: #94a3b8;
+  padding: 30rpx 0 10rpx;
+}
+
+/* ============ 空状态 ============ */
+.empty-block {
+  margin-top: 120rpx;
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 80rpx 40rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16rpx;
+  box-shadow: 0 6rpx 20rpx rgba(15, 23, 42, 0.04);
+}
+.empty-icon {
+  font-size: 80rpx;
+  margin-bottom: 8rpx;
+}
+.empty-title {
+  font-size: 30rpx;
+  font-weight: bold;
+  color: #1f2937;
+}
+.empty-desc {
+  font-size: 24rpx;
+  color: #94a3b8;
+  text-align: center;
+  line-height: 1.6;
+}

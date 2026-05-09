@@ -1,0 +1,112 @@
+<!--pages/client/lithium/detail/detail.wxml-->
+<view class="detail-page">
+  <!-- 顶部刷新条 -->
+  <view class="refresh-bar">
+    <text class="refresh-bar-tip">每 30 秒自动刷新</text>
+    <text class="refresh-bar-time">更新时间：{{info.updatedAt || '--'}}</text>
+    <view wx:if="{{autoRefreshing}}" class="refresh-spinner"></view>
+  </view>
+
+  <!-- 关键状态网格 -->
+  <view class="metric-grid">
+    <view class="metric-cell">
+      <text class="metric-label">电池串数</text>
+      <text class="metric-value">{{info.battNum}}</text>
+    </view>
+    <view class="metric-cell">
+      <text class="metric-label">循环次数</text>
+      <text class="metric-value">{{info.cnt}}</text>
+    </view>
+    <view class="metric-cell">
+      <text class="metric-label">额定容量</text>
+      <text class="metric-value">{{info.rateCap}}<text class="metric-unit">AH</text></text>
+    </view>
+    <view class="metric-cell">
+      <text class="metric-label">总充容量</text>
+      <text class="metric-value">{{info.full}}<text class="metric-unit">AH</text></text>
+    </view>
+    <view class="metric-cell">
+      <text class="metric-label">总放容量</text>
+      <text class="metric-value">{{info.remain}}<text class="metric-unit">AH</text></text>
+    </view>
+    <view class="metric-cell">
+      <text class="metric-label">MOS温度</text>
+      <text class="metric-value">{{info.tmos}}<text class="metric-unit">°C</text></text>
+    </view>
+  </view>
+
+  <!-- 加热膜温度 -->
+  <view class="card section-card">
+    <view class="section-head">
+      <text class="section-title">温度监测</text>
+      <text class="section-tip">最高 {{info.tmax}}°C / 最低 {{info.tmin}}°C / 传感器 {{info.tnum}} 个</text>
+    </view>
+    <view class="temp-row">
+      <view class="temp-pill">
+        <text class="temp-pill-label">加热膜1 (Tz)</text>
+        <text class="temp-pill-value">{{info.tz}}°C</text>
+      </view>
+      <view class="temp-pill">
+        <text class="temp-pill-label">加热膜2 (Tf)</text>
+        <text class="temp-pill-value">{{info.tf}}°C</text>
+      </view>
+    </view>
+    <view class="cell-list" wx:if="{{cellTemps.length}}">
+      <view class="cell-temp-item" wx:for="{{cellTemps}}" wx:key="idx">
+        <text class="cti-idx">T{{item.idx}}</text>
+        <text class="cti-val">{{item.value}}°C</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 单体电压 -->
+  <view class="card section-card" wx:if="{{cellVoltages.length}}">
+    <view class="section-head">
+      <text class="section-title">单体电压（mV）</text>
+      <text class="section-tip">最高 {{info.vmax}} / 最低 {{info.vmin}}</text>
+    </view>
+    <view class="voltage-bars">
+      <view class="vbar-item" wx:for="{{cellVoltages}}" wx:key="idx">
+        <view class="vbar-track">
+          <view class="vbar-fill {{item.isMax ? 'is-max' : ''}} {{item.isMin ? 'is-min' : ''}}"
+                style="height: {{item.percent}}%"></view>
+        </view>
+        <text class="vbar-mv {{item.isMax ? 'is-max' : ''}} {{item.isMin ? 'is-min' : ''}}">{{item.mv}}</text>
+        <text class="vbar-idx">#{{item.idx}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- MOS 状态 -->
+  <view class="card section-card">
+    <view class="section-head">
+      <text class="section-title">MOS 状态</text>
+    </view>
+    <view class="mos-row">
+      <view class="mos-pill">
+        <text class="mos-label">充电MOS</text>
+        <text class="mos-value mos-{{info.cmos === 1 ? 'on' : 'off'}}">{{info.cmosText}}</text>
+      </view>
+      <view class="mos-pill">
+        <text class="mos-label">放电MOS</text>
+        <text class="mos-value mos-{{info.fmos === 1 ? 'on' : 'off'}}">{{info.fmosText}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 设备详细信息 -->
+  <view class="card section-card detail-card">
+    <view class="section-head">
+      <text class="section-title">设备信息</text>
+    </view>
+    <view class="info-row"><text class="ir-key">SN</text><text class="ir-val">{{info.sn}}</text></view>
+    <view class="info-row"><text class="ir-key">IMEI</text><text class="ir-val">{{info.imei}}</text></view>
+    <view class="info-row"><text class="ir-key">ICCID</text><text class="ir-val">{{info.iccid}}</text></view>
+    <view class="info-row"><text class="ir-key">硬件版本</text><text class="ir-val">{{info.hw}}</text></view>
+    <view class="info-row"><text class="ir-key">软件版本</text><text class="ir-val">{{info.sw}}</text></view>
+    <view class="info-row"><text class="ir-key">激活时间</text><text class="ir-val">{{info.activeTime}}</text></view>
+    <view class="info-row"><text class="ir-key">更新时间</text><text class="ir-val">{{info.updatedAt}}</text></view>
+    <view class="info-row" wx:if="{{info.lbsLng || info.lbsLat}}"><text class="ir-key">基站定位</text><text class="ir-val">{{info.lbsLat}}, {{info.lbsLng}}</text></view>
+    <view class="info-row" wx:if="{{info.gpsLng || info.gpsLat}}"><text class="ir-key">GPS定位</text><text class="ir-val">{{info.gpsLat}}, {{info.gpsLng}}</text></view>
+  </view>
+</view>
